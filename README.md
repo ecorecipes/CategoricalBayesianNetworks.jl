@@ -122,7 +122,7 @@ Pkg.add(url="https://github.com/ecorecipes/BayesianNetworks.jl")
 Pkg.add(url="https://github.com/ecorecipes/CategoricalBayesianNetworks.jl")
 ```
 
-Requires Julia ≥ 1.12.
+Requires Julia ≥ 1.13.
 
 ## Quick Start
 
