@@ -4,7 +4,7 @@
 [![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://ecorecipes.github.io/CategoricalBayesianNetworks.jl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Open Bayesian networks as structured cospans: composition, wiring diagrams, free Markov-category semantics, and interoperation with CatColab.
+Open Bayesian networks as structured cospans: composition, wiring diagrams, and free Markov-category semantics.
 
 This is the Catlab half of the Bayesian-network model layer. `BayesianNetworks.jl` holds
 everything ACSets and GATlab can express on their own -- the `SchBayesNet` schema,

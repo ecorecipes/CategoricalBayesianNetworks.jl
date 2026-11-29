@@ -242,6 +242,61 @@
         @test e isa InterfaceMismatchError && e.what == :missing_junction
         @test e.left == :extra
         @test occursin("no box touches", sprint(showerror, e))
+
+        # Pass-through variables and `id(X)`: exogenous variables wired to both input-side
+        # and output-side outer ports appear once in `inputs` and in `outputs`.
+        Xspace = VariableSpace()
+        add_variable!(Xspace, :X; states=[:a, :b])
+        IX = id(OpenBayesNetOb(Xspace))
+        uwd_id = @relation (x_in, x_out) begin
+            pass(x_in, x_out)
+        end
+        Rid = oapply(uwd_id, [IX])
+        @test isvalid(Rid)
+        @test inputs(Rid) == [:X] && outputs(Rid) == [:X]
+        @test nparts(apex(Rid), :Variable) == 1 && nparts(apex(Rid), :Mechanism) == 0
+        # Reversed outer port order and shared-junction double outer port work too.
+        uwd_id_rev = @relation (x_out, x_in) begin
+            pass(x_in, x_out)
+        end
+        @test inputs(oapply(uwd_id_rev, [IX])) == [:X]
+        @test outputs(oapply(uwd_id_rev, [IX])) == [:X]
+        uwd_id_same = @relation (x, x) begin
+            pass(x, x)
+        end
+        @test inputs(oapply(uwd_id_same, [IX])) == [:X]
+        @test outputs(oapply(uwd_id_same, [IX])) == [:X]
+        # Chaining two identities.
+        uwd_id2 = @relation (x_in, x_out) begin
+            p1(x_in, x_mid)
+            p2(x_mid, x_out)
+        end
+        Rid2 = oapply(uwd_id2, [IX, IX])
+        @test isvalid(Rid2) && inputs(Rid2) == [:X] && outputs(Rid2) == [:X]
+        # Pass-through component X -> (X, Y) and copied pass-through output.
+        pt = Open(bayesnet(:X => [:a, :b], :Y => [:c, :d]; mechanisms=[:Y => :X],
+                           closed=false); inputs=[:X], outputs=[:X, :Y])
+        uwd_pt = @relation (x_in, x_out, y) begin
+            f(x_in, x_out, y)
+        end
+        Rpt = oapply(uwd_pt, [pt])
+        @test isvalid(Rpt) && inputs(Rpt) == [:X] && outputs(Rpt) == [:X, :Y]
+        uwd_pt_copy = @relation (x_in, x_out, x_out, y) begin
+            f(x_in, x_out, y)
+        end
+        Rpt_copy = oapply(uwd_pt_copy, [pt])
+        @test isvalid(Rpt_copy) && inputs(Rpt_copy) == [:X] &&
+              outputs(Rpt_copy) == [:X, :X, :Y]
+        # Omitting the input outer port on an exogenous pass-through still fails rule 3.
+        uwd_missing_in = @relation (x_out,) begin
+            pass(x_in, x_out)
+        end
+        e_miss = try
+            oapply(uwd_missing_in, [IX])
+        catch err
+            err
+        end
+        @test e_miss isa InterfaceError && e_miss.rule == 3
     end
 
     @testset "substitute" begin
@@ -420,10 +475,15 @@
             @test isvalid(C) && unset(apex(C)) == n && !held(C)
         end
         @test subpart(input_space(otimes(o, U)), 1, :space_ref) === nothing
-        # So does the tensor of two interfaces.
+        # So does the tensor and braiding of two interfaces.
         @test subpart((dom(o) ⊗ dom(o)).ob, :space_ref) == [nothing, nothing]
         @test subpart(otimes(dom(o), codom(U)).ob, :space_ref) == [nothing, NoRef()]
         @test isvalid(id(dom(o) ⊗ codom(U)))
+        br1 = braid(dom(o), dom(o))
+        @test isvalid(br1) && !held(br1) && unset(apex(br1)) == 2
+        br2 = braid(dom(o), codom(U))
+        @test isvalid(br2) && !held(br2) && unset(apex(br2)) == 1
+        @test inputs(br2) == [:X, :U] && outputs(br2) == [:U, :X]
         host = BayesNet()
         hx = add_part!(host, :Variable; variable_name=:X)
         add_state!(host, hx, :a)

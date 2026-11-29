@@ -55,6 +55,15 @@ using Random
         clash = bayesnet(:X => [:a, :b]; closed=false)
         add_mechanism!(clash, :X; name=:X)
         @test_throws DuplicateNameError to_free_expression(BayesModel(clash))
+        clash_model = bind_cpt(BayesModel(clash), :X => [0.4, 0.6])
+        @test_throws DuplicateNameError free_generators(clash_model)
+        # Duplicate mechanism names in `free_generators` are rejected too.
+        dup_mech = bayesnet(:X => [:a, :b], :Y => [:c, :d]; closed=false)
+        add_mechanism!(dup_mech, :X; name=:M)
+        add_mechanism!(dup_mech, :Y; name=:M)
+        dup_mech_model = bind_cpt(BayesModel(dup_mech),
+                                  [:X => [0.5, 0.5], :Y => [0.5, 0.5]])
+        @test_throws DuplicateNameError free_generators(dup_mech_model)
     end
 
     @testset "interpret (Propositions 2 and 3)" begin

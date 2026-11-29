@@ -14,7 +14,10 @@ The shared helpers (`_factors`, `_product`, `_joint_atol`, `DEFAULT_MAX_STATES`)
 
 const _Free = FreeMarkovCategory
 
-_free_tensor(objs) = isempty(objs) ? munit(_Free.Ob) : foldl(otimes, objs)
+function _free_tensor(objs, syntax::Module=_Free)
+    return isempty(objs) ? munit(syntax.Ob) :
+           foldl(otimes, objs)
+end
 
 """
     to_free_expression(m::BayesModel) -> FreeMarkovCategory.Hom
@@ -71,16 +74,29 @@ end
 
 The interpretation of the generators of [`to_free_expression`](@ref)`(m)` in FinStoch:
 each variable name to its `space` and each mechanism name to its
-`kernel`.
+`kernel`. Variable names, mechanism names, and variable-vs-mechanism names must be
+distinct (`DuplicateNameError`), matching [`to_free_expression`](@ref).
 """
 function free_generators(m::BayesModel)
     bn = m.syntax
     gens = Dict{Symbol,Any}()
+    vids = Dict{Symbol,Int}()
     for v in variables(bn)
-        gens[variable_name(bn, v)] = space(m, variable_name(bn, v))
+        vname = variable_name(bn, v)
+        haskey(vids, vname) &&
+            throw(DuplicateNameError(:Variable, vname, [vids[vname], v]))
+        vids[vname] = v
+        gens[vname] = space(m, vname)
     end
+    mids = Dict{Symbol,Int}()
     for mech in mechanisms(bn)
-        gens[mechanism_name(bn, mech)] = kernel(m, variable_name(bn, target(bn, mech)))
+        mname = mechanism_name(bn, mech)
+        haskey(vids, mname) &&
+            throw(DuplicateNameError(:Generator, mname, [vids[mname], mech]))
+        haskey(mids, mname) &&
+            throw(DuplicateNameError(:Mechanism, mname, [mids[mname], mech]))
+        mids[mname] = mech
+        gens[mname] = kernel(m, variable_name(bn, target(bn, mech)))
     end
     return gens
 end

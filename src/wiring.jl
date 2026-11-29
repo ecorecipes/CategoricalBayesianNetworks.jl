@@ -319,13 +319,14 @@ end
 _layer(parts) = foldl(otimes, parts)
 
 # Adjacent braids moving the wire at `pos` to position `to > pos`; `wires` is updated.
-function _bubble!(steps, wires::Vector{Symbol}, obj, pos::Int, to::Int)
+function _bubble!(steps, wires::Vector{Symbol}, obj, pos::Int, to::Int,
+                  syntax::Module=FreeMarkovCategory)
     while pos < to
         parts = Any[]
         pre, suf = wires[1:(pos - 1)], wires[(pos + 2):end]
-        isempty(pre) || push!(parts, id(_free_tensor([obj[w] for w in pre])))
+        isempty(pre) || push!(parts, id(_free_tensor([obj[w] for w in pre], syntax)))
         push!(parts, braid(obj[wires[pos]], obj[wires[pos + 1]]))
-        isempty(suf) || push!(parts, id(_free_tensor([obj[w] for w in suf])))
+        isempty(suf) || push!(parts, id(_free_tensor([obj[w] for w in suf], syntax)))
         push!(steps, _layer(parts))
         wires[pos], wires[pos + 1] = wires[pos + 1], wires[pos]
         pos += 1
@@ -366,7 +367,7 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         produced[Port(b, OutputPort, 1)] = only(output_ports(box(d, b))).name
     end
     steps = Any[]
-    expr = isempty(wires_) ? nothing : id(_free_tensor([obj[w] for w in wires_]))
+    expr = isempty(wires_) ? nothing : id(_free_tensor([obj[w] for w in wires_], syntax))
     for b in _box_order(d)
         bx = box(d, b)
         ps = Symbol[]
@@ -378,7 +379,7 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
             push!(ps, produced[only(ws).source])
         end
         t = produced[Port(b, OutputPort, 1)]
-        κ = Hom(bx.value.name, _free_tensor([obj[p] for p in ps]), obj[t])
+        κ = Hom(bx.value.name, _free_tensor([obj[p] for p in ps], syntax), obj[t])
         if isempty(wires_)
             expr = expr === nothing ? κ : compose(expr, κ)
             push!(wires_, t)
@@ -401,12 +402,13 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         wires_ = newwires
         # 2. move the copies to the right end, in parent order
         for p in ps
-            _bubble!(steps, wires_, obj, findall(==(p), wires_)[2], length(wires_))
+            _bubble!(steps, wires_, obj, findall(==(p), wires_)[2], length(wires_), syntax)
         end
         # 3. apply the mechanism to the last |ps| wires
         keep = wires_[1:(end - length(ps))]
         push!(steps,
-              isempty(keep) ? κ : otimes(id(_free_tensor([obj[w] for w in keep])), κ))
+              isempty(keep) ? κ :
+              otimes(id(_free_tensor([obj[w] for w in keep], syntax)), κ))
         wires_ = vcat(keep, [t])
     end
     # 4. copy, discard and permute into output order
@@ -435,7 +437,7 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         for j in eachindex(outs)
             pos = findfirst(==(outs[j]), view(wires_, j:length(wires_))) + j - 1
             while pos > j
-                _bubble!(steps, wires_, obj, pos - 1, pos)
+                _bubble!(steps, wires_, obj, pos - 1, pos, syntax)
                 pos -= 1
             end
         end

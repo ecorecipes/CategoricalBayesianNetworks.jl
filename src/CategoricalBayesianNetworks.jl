@@ -1,8 +1,8 @@
 """
     CategoricalBayesianNetworks
 
-Open Bayesian networks as structured cospans: composition, wiring diagrams, free
-Markov-category semantics, and interoperation with CatColab.
+Open Bayesian networks as structured cospans: composition, wiring diagrams, and free
+Markov-category semantics.
 
 This is the Catlab half of the Bayesian-network model layer. `BayesianNetworks.jl`
 holds everything that ACSets and GATlab can express on their own -- the
@@ -59,7 +59,7 @@ using BayesianNetworks: BayesianNetworks, AbstractVariableSpace, AbstractBayesNe
                         _factors, _in_range, _joint_atol, _mechanism_id, _state_table,
                         _mechanism_spaces, _product, _variable_id, _with
 
-import Catlab.Theories: compose, otimes, munit, dom, codom, id, ⋅, ⊗
+import Catlab.Theories: compose, otimes, munit, dom, codom, id, braid, ⋅, ⊗
 import Catlab.WiringDiagrams: oapply, substitute, to_wiring_diagram, to_hom_expr
 import Catlab.Graphics.WiringDiagramLayouts: box_label, wire_label
 import BayesianNetworks: validate, validation_errors, inputs, rename_variable,

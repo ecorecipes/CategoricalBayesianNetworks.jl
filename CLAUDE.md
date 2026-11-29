@@ -1,6 +1,6 @@
 # CategoricalBayesianNetworks.jl
 
-Open Bayesian networks as structured cospans: composition, wiring diagrams, free Markov-category semantics, and interoperation with CatColab.
+Open Bayesian networks as structured cospans: composition, wiring diagrams, and free Markov-category semantics.
 
 ## Place in the ecosystem
 

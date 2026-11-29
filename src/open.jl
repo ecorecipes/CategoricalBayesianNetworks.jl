@@ -396,11 +396,13 @@ end
 
 Throw the first entry of [`validation_errors`](@ref validation_errors(::CategoricalBayesianNetworks.OpenBayesNetCospan)), if any. Under the
 typed-interface rule, pushout composition preserves "at most one mechanism per
-variable": the closure theorem `OpenFinBayesNet.Composable.composeNet_target_injective`
-in `proofs/BayesianNetworksProofs/Finite/Open.lean`, machine-checked for the abstract
-finite model of open networks (`compose_input_exogenous`, `compose_exogenous_input` and
-`composeTopo` give the other clauses, acyclicity derived rather than assumed). The
-correspondence between that model and these ACSets is documentation, not a theorem,
+variable": the closure theorem `OpenNet.Net.gluing_target_injective` in this package's
+`proofs/CategoricalBayesianNetworksProofs/Pushout.lean` (and, for the earlier finite
+model, `OpenFinBayesNet.Composable.composeNet_target_injective`,
+`compose_input_exogenous`, `compose_exogenous_input` and `composeTopo` in sibling
+`BayesianNetworks.jl/proofs/BayesianNetworksProofs/Finite/Open.lean`), machine-checked
+for the abstract finite model of open networks with acyclicity derived rather than assumed.
+The correspondence between that model and these ACSets is documentation, not a theorem,
 which is why every composite is validated again here.
 """
 function validate(o::OpenBayesNetCospan; kw...)

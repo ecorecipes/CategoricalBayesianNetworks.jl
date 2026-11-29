@@ -277,6 +277,11 @@ end
         empty = Open(bayesnet(:X => [:a, :b]; closed=false); inputs=[:X], outputs=[:X])
         expr = wiring_expression(to_wiring_diagram(empty))
         @test expr == id(Ob(FreeMarkovCategory, :X))
+        # Custom syntax module: root mechanisms (empty parent list) must use syntax's munit.
+        FreeCart = CategoricalBayesianNetworks.Catlab.Theories.FreeCartesianCategory
+        cart_expr = wiring_expression(to_wiring_diagram(ref); syntax=FreeCart)
+        @test cart_expr isa FreeCart.Hom
+        @test dom(cart_expr) == munit(FreeCart.Ob)
     end
 
     @testset "substitute cross-check" begin

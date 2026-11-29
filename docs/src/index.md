@@ -1,6 +1,6 @@
 # CategoricalBayesianNetworks.jl
 
-Open Bayesian networks as structured cospans: composition, wiring diagrams, free Markov-category semantics, and interoperation with CatColab.
+Open Bayesian networks as structured cospans: composition, wiring diagrams, and free Markov-category semantics.
 
 This is the Catlab half of the Bayesian-network model layer. [`BayesianNetworks.jl`](https://ecorecipes.github.io/BayesianNetworks.jl/) holds everything that ACSets and GATlab can express on their own -- the `SchBayesNet` schema and the `BayesNet` type, construction, inspection, derived graphs, validation, canonical forms, JSON serialisation, interventions, kernels, dynamic networks and the brute-force evaluators -- and this package adds what genuinely needs a category-theory library (ADR 0009). Every name of `BayesianNetworks.jl` is re-exported, so `using CategoricalBayesianNetworks` is a superset of `using BayesianNetworks`.
 

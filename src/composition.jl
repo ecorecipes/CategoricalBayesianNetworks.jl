@@ -161,9 +161,11 @@ structural operation on matching valid interfaces; it deliberately retains dupli
 Composing two causal theories by identifying the outputs of one with the free inputs of
 the other is the operation of [Fong2012](@cite). Under the typed-interface rule
 the pushout never produces two mechanisms for one variable; this is the machine-checked
-theorem `OpenFinBayesNet.Composable.composeNet_target_injective` in
-`proofs/BayesianNetworksProofs/Finite/Open.lean`, proved for the abstract finite model
-of open networks rather than for the ACSet objects themselves.
+theorem `OpenNet.Net.gluing_target_injective` in this package's
+`proofs/CategoricalBayesianNetworksProofs/Pushout.lean` (and, for the earlier finite
+model, `OpenFinBayesNet.Composable.composeNet_target_injective` in sibling
+`BayesianNetworks.jl/proofs/BayesianNetworksProofs/Finite/Open.lean`), proved for the
+abstract finite model of open networks rather than for the ACSet objects themselves.
 """
 function compose(A::OpenBayesNetCospan, B::OpenBayesNetCospan)
     C = compose_structural(A, B)
@@ -347,6 +349,14 @@ function otimes(a::OpenBayesNetOb{VariableSpace}, b::OpenBayesNetOb{VariableSpac
     end
 end
 
+# The braiding of two interface objects also takes a coproduct of the feet in Catlab, so
+# it needs the same placeholder guard for unset references.
+function braid(a::OpenBayesNetOb{VariableSpace}, b::OpenBayesNetOb{VariableSpace})
+    return _with_unset_refs_held(a, b) do a, b
+        return invoke(braid, Tuple{OpenBayesNetOb,OpenBayesNetOb}, a, b)
+    end
+end
+
 function _otimes_with_maps(A::OpenBayesNetCospan, B::OpenBayesNetCospan)
     validate(A; unique_names=false)
     validate(B; unique_names=false)
@@ -406,8 +416,13 @@ first, then outputs, and every port is connected to a junction. Networks whose p
 meet at a junction must agree there ([`interface_matches`](@ref) on the single
 variable; an `InterfaceMismatchError` names the junction otherwise). The
 result's apex is the colimit computed by Catlab's `oapply` for structured
-multicospans; its inputs are the outer-port variables without a mechanism and its
-outputs the remaining outer-port variables, in outer-port order.
+multicospans. Outer ports are classified into inputs and outputs in outer-port order:
+an outer port on a mechanism-bearing variable is an output; an outer port on an exogenous
+(mechanism-free) variable is an output if its junction touches only box output ports (for
+example the output side of `id(X)` or a pass-through variable) or if that exogenous
+variable has already been recorded as an input, and otherwise is an input. Thus `id(X)`
+and pass-through variables place the exogenous variable once in `inputs` and in `outputs`
+for each output-side outer port.
 
 An outer port on a junction that no box touches has no variable to stand for and is
 refused with an `InterfaceMismatchError``(:missing_junction, ...)` naming the
@@ -451,12 +466,15 @@ function oapply(uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNe
     foreach(n -> _require_attributes(apex(n)), nets)
     unbundled = map(_unbundle, nets)
     junction_feet = Dict{Int,VariableSpace}()
-    for (b, m) in zip(boxes(uwd), unbundled)
+    junction_has_in = Dict{Int,Bool}()
+    junction_has_out = Dict{Int,Bool}()
+    for (b, net, m) in zip(boxes(uwd), nets, unbundled)
         ps = ports(uwd, b)
         length(ps) == length(feet(m)) ||
             throw(InterfaceMismatchError(:length, b, length(feet(m)), length(ps),
                                          "oapply: interface variables of network $b vs ports of box $b"))
-        for (p, f) in zip(ps, feet(m))
+        n_in = length(input_variables(net))
+        for (idx, (p, f)) in enumerate(zip(ps, feet(m)))
             j = junction(uwd, p)
             if haskey(junction_feet, j)
                 d = _interface_difference(junction_feet[j], f)
@@ -465,21 +483,43 @@ function oapply(uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNe
                                                  "oapply: junction $j (box $b, port $p)"))
             else
                 junction_feet[j] = f
+                junction_has_in[j] = false
+                junction_has_out[j] = false
+            end
+            if idx <= n_in
+                junction_has_in[j] = true
+            else
+                junction_has_out[j] = true
             end
         end
     end
+    outer_junctions = Int[]
     for p in parts(uwd, :OuterPort)
         j = junction(uwd, p; outer=true)
         haskey(junction_feet, j) ||
             throw(InterfaceMismatchError(:missing_junction, j, _junction_name(uwd, j),
                                          nothing,
                                          "oapply: outer port $p is wired to junction $j$(_junction_suffix(uwd, j)), which no box touches"))
+        push!(outer_junctions, j)
     end
     R = _with_unset_refs_held(us -> oapply(uwd, us, nothing), unbundled)
     P = apex(R)
     outer = Int[only(_variable_component(leg)) for leg in legs(R)]
-    in_ids = filter(v -> !has_mechanism(P, v), outer)
-    out_ids = filter(v -> has_mechanism(P, v), outer)
+    in_ids = Int[]
+    out_ids = Int[]
+    seen_in = Set{Int}()
+    for (v, j) in zip(outer, outer_junctions)
+        if has_mechanism(P, v)
+            push!(out_ids, v)
+        elseif junction_has_out[j] && !junction_has_in[j]
+            push!(out_ids, v)
+        elseif !(v in seen_in)
+            push!(seen_in, v)
+            push!(in_ids, v)
+        else
+            push!(out_ids, v)
+        end
+    end
     o = _open(P, in_ids, out_ids)
     validate && validate_composition(o)
     return o
