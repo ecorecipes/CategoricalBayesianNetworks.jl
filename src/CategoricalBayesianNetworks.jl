@@ -28,6 +28,12 @@ evaluators -- and this package adds what genuinely needs a category-theory libra
     [`stratum_bayesnet`](@ref), [`StratifiedBayesNet`](@ref), [`stratify`](@ref),
     [`stratify_with_witness`](@ref)) and explicit stochastic kernel lifting
     ([`lift_kernels`](@ref)).
+  - **Morphisms and state coarsening** (`src/morphisms.jl`): first-class
+    [`BayesNetMorphism`](@ref)s over [`SchBayesNetStruct`](@ref)
+    ([`bayesnet_morphism`](@ref), [`id_morphism`](@ref), [`compose_morphisms`](@ref),
+    [`is_valid_morphism`](@ref), [`is_state_coarsening`](@ref), [`is_lumpable`](@ref))
+    with functorial kernel and model pushforward ([`pushforward_kernels`](@ref),
+    [`pushforward`](@ref)).
 
 Every name of `BayesianNetworks.jl` is re-exported, so `using
 CategoricalBayesianNetworks` is a superset of `using BayesianNetworks`.
@@ -119,6 +125,10 @@ export to_free_expression, free_generators, categorical_joint, interpret,
 export SchBayesNetStruct, BayesNetStruct, unlabel_bayesnet, TypedBayesNet, bn_type_net,
        typed_bayesnet, stratum_bayesnet, StratifiedBayesNet, stratify,
        stratify_with_witness, lift_kernels
+# morphisms.jl
+export BayesNetMorphism, bayesnet_morphism, id_morphism, compose_morphisms,
+       is_valid_morphism, is_state_coarsening, is_lumpable, pushforward_kernels,
+       pushforward
 
 include("errors.jl")
 include("open.jl")
@@ -130,5 +140,6 @@ include("wiring.jl")
 include("evaluation.jl")
 include("graphics.jl")
 include("stratification.jl")
+include("morphisms.jl")
 
 end # module
