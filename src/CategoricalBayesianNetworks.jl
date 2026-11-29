@@ -22,6 +22,12 @@ evaluators -- and this package adds what genuinely needs a category-theory libra
   - **Categorical semantics** (`src/evaluation.jl`): [`to_free_expression`](@ref) and
     [`categorical_joint`](@ref), which evaluate a model through MarkovCategories'
     functor into FinStoch, and [`interpret`](@ref), the semantics of an open network.
+  - **Stratification** (`src/stratification.jl`): genuine Catlab pullback stratification
+    over [`SchBayesNetStruct`](@ref) ([`BayesNetStruct`](@ref), [`unlabel_bayesnet`](@ref),
+    [`TypedBayesNet`](@ref), [`bn_type_net`](@ref), [`typed_bayesnet`](@ref),
+    [`stratum_bayesnet`](@ref), [`StratifiedBayesNet`](@ref), [`stratify`](@ref),
+    [`stratify_with_witness`](@ref)) and explicit stochastic kernel lifting
+    ([`lift_kernels`](@ref)).
 
 Every name of `BayesianNetworks.jl` is re-exported, so `using
 CategoricalBayesianNetworks` is a superset of `using BayesianNetworks`.
@@ -36,6 +42,7 @@ using Catlab.CategoricalAlgebra: StructuredCospan, StructuredMulticospan,
                                  OpenACSetTypes, OpenACSetLeg, apex, legs, feet, left,
                                  right,
                                  force, components, is_natural, infer_acset_cat, pushout,
+                                 pullback, ACSetTransformation,
                                  Cospan, coproduct, copair
 using Catlab.WiringDiagrams: UndirectedWiringDiagram, nboxes, boxes, ports, junction,
                              WiringDiagram, Box, Port, Wire, InputPort, OutputPort,
@@ -45,7 +52,9 @@ using Catlab.WiringDiagrams: UndirectedWiringDiagram, nboxes, boxes, ports, junc
 using Catlab.Graphics: LayoutOrientation, LeftToRight, TopToBottom
 using Catlab.Programs: @relation
 using ACSets
+using ACSets: BasicSchema, add_parts!
 using FiniteKernels
+using FiniteKernels: label_index
 using MarkovCategories
 using BayesianNetworks
 # Imported by name: the internals of `BayesianNetworks.jl` that the categorical layer
@@ -106,6 +115,10 @@ export VariablePort, MechanismBox, BayesWiringDiagram, from_wiring_diagram,
 # evaluation.jl
 export to_free_expression, free_generators, categorical_joint, interpret,
        merge_kernels, ConflictingKernelError
+# stratification.jl
+export SchBayesNetStruct, BayesNetStruct, unlabel_bayesnet, TypedBayesNet, bn_type_net,
+       typed_bayesnet, stratum_bayesnet, StratifiedBayesNet, stratify,
+       stratify_with_witness, lift_kernels
 
 include("errors.jl")
 include("open.jl")
@@ -116,5 +129,6 @@ include("rename.jl")
 include("wiring.jl")
 include("evaluation.jl")
 include("graphics.jl")
+include("stratification.jl")
 
 end # module
