@@ -11,17 +11,27 @@ Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
 MarkovCategories = "89535b7d-47b5-4a7c-ab85-485cba9d75b9"
 
+[weakdeps]
+BayesianNetworkLearning = "c6f86d51-2ece-4d71-8f22-93eafaa418c3"
+ExpertElicitation = "9c78b49a-bc65-4265-a875-57edaa317240"
+
 [sources]
 BayesianNetworkFormats = {url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
 BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
 FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 MarkovCategories = {url = "https://github.com/ecorecipes/MarkovCategories.jl"}
 
+[extensions]
+CategoricalBayesianNetworksElicitationExt = "ExpertElicitation"
+CategoricalBayesianNetworksLearningExt = "BayesianNetworkLearning"
+
 [compat]
 ACSets = "0.2.29"
 BayesianNetworkFormats = "0.1"
+BayesianNetworkLearning = "0.1"
 BayesianNetworks = "0.1"
 Catlab = "0.17.6"
+ExpertElicitation = "0.1"
 FiniteKernels = "0.1"
 MarkovCategories = "0.1"
 Random = "1"
