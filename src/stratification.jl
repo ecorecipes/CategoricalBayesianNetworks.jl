@@ -65,25 +65,27 @@ unlabel_bayesnet(o::OpenBayesNetCospan) = unlabel_bayesnet(apex(o))
 _base_bn(bn::AbstractBayesNet) = bn
 _base_bn(o::OpenBayesNetCospan) = apex(o)
 
-# Edge-type name registry (GC-safe, keyed by objectid of the type network)
-##########################################################################
+# Edge-type name registry (bounded FIFO keyed by objectid; avoids WeakRef on immutable ACSets)
+##############################################################################################
 
-const _BN_EDGE_TYPE_REGISTRY = Dict{UInt,Tuple{WeakRef,Dict{Symbol,Int}}}()
+const _BN_EDGE_TYPE_REGISTRY = Dict{UInt,Dict{Symbol,Int}}()
+const _BN_EDGE_TYPE_ORDER = UInt[]
+const _BN_EDGE_TYPE_LIMIT = 4096
 
 function _register_bn_edge_types!(type_net::BayesNet, names::Dict{Symbol,Int})
-    for (k, (wr, _)) in collect(_BN_EDGE_TYPE_REGISTRY)
-        wr.value === nothing && delete!(_BN_EDGE_TYPE_REGISTRY, k)
+    key = objectid(type_net)
+    if !haskey(_BN_EDGE_TYPE_REGISTRY, key)
+        push!(_BN_EDGE_TYPE_ORDER, key)
+        if length(_BN_EDGE_TYPE_ORDER) > _BN_EDGE_TYPE_LIMIT
+            delete!(_BN_EDGE_TYPE_REGISTRY, popfirst!(_BN_EDGE_TYPE_ORDER))
+        end
     end
-    _BN_EDGE_TYPE_REGISTRY[objectid(type_net)] = (WeakRef(type_net), copy(names))
+    _BN_EDGE_TYPE_REGISTRY[key] = copy(names)
     return type_net
 end
 
 function _bn_edge_type_map(type_net::BayesNet)
-    entry = get(_BN_EDGE_TYPE_REGISTRY, objectid(type_net), nothing)
-    entry === nothing && return Dict{Symbol,Int}()
-    wr, mapping = entry
-    wr.value === type_net && return mapping
-    return Dict{Symbol,Int}()
+    return get(_BN_EDGE_TYPE_REGISTRY, objectid(type_net), Dict{Symbol,Int}())
 end
 
 function _resolve_edge_type_id(edge_map::AbstractDict{Symbol,Int}, key::Union{Symbol,Int},
@@ -266,7 +268,7 @@ function _pick_matching_edge(candidates::Vector{Int}, edge_map::Dict{Symbol,Int}
     end
     rev = Dict(v => k for (k, v) in edge_map)
     names = [get(rev, c, c) for c in candidates]
-    throw(ArgumentError("$what: ambiguous parallel edges $names from :$src_label to :$tgt_label; specify input_types explicitly"))
+    return throw(ArgumentError("$what: ambiguous parallel edges $names from :$src_label to :$tgt_label; specify input_types explicitly"))
 end
 
 """
@@ -352,14 +354,14 @@ function typed_bayesnet(net::Union{BayesNet,OpenBayesNet}, type_net::BayesNet;
             eid = _resolve_edge_type_id(edge_map, override, nparts(type_net, :Input),
                                         "typed_bayesnet")
             subpart(type_net, eid, :input_variable) == src_t &&
-                subpart(type_net, eid, :input_mechanism) == tgt_m ||
+            subpart(type_net, eid, :input_mechanism) == tgt_m ||
                 throw(ArgumentError("typed_bayesnet: edge :$(variable_name(bn, sv)) => :$(variable_name(bn, tv)) is incompatible with assigned edge type $(repr(override))"))
             imap[e] = eid
         else
             candidates = Int[eB
                              for eB in parts(type_net, :Input)
                              if subpart(type_net, eB, :input_variable) == src_t &&
-                                subpart(type_net, eB, :input_mechanism) == tgt_m]
+                subpart(type_net, eB, :input_mechanism) == tgt_m]
             imap[e] = _pick_matching_edge(candidates, edge_map, default_edge_type,
                                           variable_name(type_net, src_t),
                                           variable_name(type_net, vmap[tv]),
@@ -490,7 +492,9 @@ function stratum_bayesnet(strata::AbstractVector{Symbol}, type_net::BayesNet;
                 push_edge!(u, u)
             end
         else
-            for u in get(nodes_by_type, src_t, Int[]), v in get(nodes_by_type, tgt_t, Int[])
+            for u in get(nodes_by_type, src_t, Int[]), v in
+                                                       get(nodes_by_type, tgt_t, Int[])
+
                 push_edge!(u, v)
             end
         end
@@ -771,7 +775,7 @@ function stratify(model::TypedBayesNet, strata::TypedBayesNet; sep::AbstractStri
         validate &&
             BayesianNetworks.validate(out_net;
                                       unique_names=_unique_named(base_bn) &&
-                                          _unique_named(strata_bn))
+                                                   _unique_named(strata_bn))
         return StratifiedBayesNet(out_net, pb, proj1, proj2, type_net, variable_map,
                                   mechanism_map, sep_str)
     end
@@ -780,7 +784,7 @@ function stratify(model::TypedBayesNet, strata::TypedBayesNet; sep::AbstractStri
         base_closed = isempty(exogenous(base_bn))
         BayesianNetworks.validate(strat_bn; closed=base_closed,
                                   unique_names=_unique_named(base_bn) &&
-                                      _unique_named(strata_bn))
+                                               _unique_named(strata_bn))
     end
     return StratifiedBayesNet(strat_bn, pb, proj1, proj2, type_net, variable_map,
                               mechanism_map, sep_str)
@@ -860,9 +864,10 @@ function stratify(net::Union{BayesNet,OpenBayesNet}, strata::AbstractVector{Symb
                                  default_edge_type=:within)
 
     coupling_dict = has_coupled ?
-                    Dict{Symbol,Vector{Pair{Symbol,Symbol}}}(:coupled => collect(Pair{Symbol,
-                                                                                      Symbol},
-                                                                                 coupling)) :
+                    Dict{Symbol,Vector{Pair{Symbol,Symbol}}}(:coupled =>
+                                                                 collect(Pair{Symbol,
+                                                                              Symbol},
+                                                                         coupling)) :
                     Dict{Symbol,Vector{Pair{Symbol,Symbol}}}()
     shared_nodes = has_shared ?
                    Pair{Symbol,Symbol}[_fresh_shared_node_name(strata) => :global] :
@@ -890,7 +895,7 @@ function _resolve_base_kernel(base_var::Symbol, stratum_k::Symbol, strat_var::Sy
     elseif haskey(kernels, base_var)
         return kernels[base_var]
     end
-    throw(MissingKernelError(base_var, NoRef()))
+    return throw(MissingKernelError(base_var, NoRef()))
 end
 
 function _resolve_pool_weights(group::Vector{Tuple{Int,Symbol,Symbol}}, base_p::Symbol,
@@ -938,7 +943,7 @@ function _resolve_pool_weights(group::Vector{Tuple{Int,Symbol,Symbol}}, base_p::
         end
         return Float64[Float64(x) / Float64(total) for x in raw]
     end
-    throw(ArgumentError("lift_kernels(:pooled): unsupported weights type $(typeof(weights))"))
+    return throw(ArgumentError("lift_kernels(:pooled): unsupported weights type $(typeof(weights))"))
 end
 
 function _apply_pool_fn(pool_fn, base_p::Symbol, state_tuple::Tuple)
@@ -947,7 +952,7 @@ function _apply_pool_fn(pool_fn, base_p::Symbol, state_tuple::Tuple)
     elseif applicable(pool_fn, base_p, state_tuple)
         return pool_fn(base_p, state_tuple)
     end
-    throw(ArgumentError("lift_kernels(:pooled): pool_fn could not be called with (states_tuple,) or (base_parent, states_tuple)"))
+    return throw(ArgumentError("lift_kernels(:pooled): pool_fn could not be called with (states_tuple,) or (base_parent, states_tuple)"))
 end
 
 function _lift_kernels(bn::AbstractBayesNet,
@@ -1084,7 +1089,8 @@ function _lift_kernels(bn::AbstractBayesNet,
                 end
                 table = zeros(Float64, (n_out, strat_pdims...))
                 for ci in CartesianIndices(strat_pdims)
-                    pdict = Dict{Symbol,Symbol}(strat_paxes[j].name => strat_paxes[j].labels[ci[j]]
+                    pdict = Dict{Symbol,Symbol}(strat_paxes[j].name =>
+                                                    strat_paxes[j].labels[ci[j]]
                                                 for j in eachindex(strat_paxes))
                     base_idx = ntuple(b -> ci[local_pos[b]], length(base_parents))
                     base_probs = collect(Float64, K_base.table[:, base_idx...])
