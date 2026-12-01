@@ -354,14 +354,14 @@ function typed_bayesnet(net::Union{BayesNet,OpenBayesNet}, type_net::BayesNet;
             eid = _resolve_edge_type_id(edge_map, override, nparts(type_net, :Input),
                                         "typed_bayesnet")
             subpart(type_net, eid, :input_variable) == src_t &&
-            subpart(type_net, eid, :input_mechanism) == tgt_m ||
+                subpart(type_net, eid, :input_mechanism) == tgt_m ||
                 throw(ArgumentError("typed_bayesnet: edge :$(variable_name(bn, sv)) => :$(variable_name(bn, tv)) is incompatible with assigned edge type $(repr(override))"))
             imap[e] = eid
         else
             candidates = Int[eB
                              for eB in parts(type_net, :Input)
                              if subpart(type_net, eB, :input_variable) == src_t &&
-                subpart(type_net, eB, :input_mechanism) == tgt_m]
+                                subpart(type_net, eB, :input_mechanism) == tgt_m]
             imap[e] = _pick_matching_edge(candidates, edge_map, default_edge_type,
                                           variable_name(type_net, src_t),
                                           variable_name(type_net, vmap[tv]),
@@ -494,7 +494,6 @@ function stratum_bayesnet(strata::AbstractVector{Symbol}, type_net::BayesNet;
         else
             for u in get(nodes_by_type, src_t, Int[]), v in
                                                        get(nodes_by_type, tgt_t, Int[])
-
                 push_edge!(u, v)
             end
         end
@@ -775,7 +774,7 @@ function stratify(model::TypedBayesNet, strata::TypedBayesNet; sep::AbstractStri
         validate &&
             BayesianNetworks.validate(out_net;
                                       unique_names=_unique_named(base_bn) &&
-                                                   _unique_named(strata_bn))
+                                          _unique_named(strata_bn))
         return StratifiedBayesNet(out_net, pb, proj1, proj2, type_net, variable_map,
                                   mechanism_map, sep_str)
     end
@@ -784,7 +783,7 @@ function stratify(model::TypedBayesNet, strata::TypedBayesNet; sep::AbstractStri
         base_closed = isempty(exogenous(base_bn))
         BayesianNetworks.validate(strat_bn; closed=base_closed,
                                   unique_names=_unique_named(base_bn) &&
-                                               _unique_named(strata_bn))
+                                      _unique_named(strata_bn))
     end
     return StratifiedBayesNet(strat_bn, pb, proj1, proj2, type_net, variable_map,
                               mechanism_map, sep_str)
@@ -864,10 +863,9 @@ function stratify(net::Union{BayesNet,OpenBayesNet}, strata::AbstractVector{Symb
                                  default_edge_type=:within)
 
     coupling_dict = has_coupled ?
-                    Dict{Symbol,Vector{Pair{Symbol,Symbol}}}(:coupled =>
-                                                                 collect(Pair{Symbol,
-                                                                              Symbol},
-                                                                         coupling)) :
+                    Dict{Symbol,Vector{Pair{Symbol,Symbol}}}(:coupled => collect(Pair{Symbol,
+                                                                                      Symbol},
+                                                                                 coupling)) :
                     Dict{Symbol,Vector{Pair{Symbol,Symbol}}}()
     shared_nodes = has_shared ?
                    Pair{Symbol,Symbol}[_fresh_shared_node_name(strata) => :global] :
@@ -1089,8 +1087,7 @@ function _lift_kernels(bn::AbstractBayesNet,
                 end
                 table = zeros(Float64, (n_out, strat_pdims...))
                 for ci in CartesianIndices(strat_pdims)
-                    pdict = Dict{Symbol,Symbol}(strat_paxes[j].name =>
-                                                    strat_paxes[j].labels[ci[j]]
+                    pdict = Dict{Symbol,Symbol}(strat_paxes[j].name => strat_paxes[j].labels[ci[j]]
                                                 for j in eachindex(strat_paxes))
                     base_idx = ntuple(b -> ci[local_pos[b]], length(base_parents))
                     base_probs = collect(Float64, K_base.table[:, base_idx...])
