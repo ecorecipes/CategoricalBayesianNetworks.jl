@@ -8,6 +8,8 @@ instance, restated abstractly for `compose` and `ofNet (Net.identity _)` so that
 can be discharged by citing the instance.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalBayesianNetworksProofs.Shadows.SyntaxCategory
 
 open OpenNet

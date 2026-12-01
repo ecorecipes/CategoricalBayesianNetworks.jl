@@ -27,7 +27,8 @@ path = "../../BayesianNetworks.jl/proofs"
 name = "check_certificate"
 root = "CertificateMain"
 
+# ShadowBench SA-PASS semantic-alignment shadow modules (`make shadows`).
 [[lean_lib]]
 name = "Shadows"
 srcDir = "."
-globs = ["CategoricalBayesianNetworksProofs.Shadows.*"]
+globs = ["CategoricalBayesianNetworksProofs.Shadows.+"]

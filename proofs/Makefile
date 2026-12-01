@@ -1,4 +1,4 @@
-.PHONY: build cache audit check-certificates dependencies docs mdgen html pdf diagrams clean
+.PHONY: build cache audit shadows check-certificates dependencies docs mdgen html pdf diagrams clean
 
 LIB := CategoricalBayesianNetworksProofs
 TITLE := Finite Typed Open Networks: Semantics and Checked JSON
@@ -18,10 +18,15 @@ cache:
 	lake exe cache get
 
 audit:
-	lake env lean Audit.lean > audit.log
-	cat audit.log
-	python3 scripts/audit.py audit.log
+	@mkdir -p .lake
+	@lake env lean Audit.lean > .lake/audit.log 2>&1 || { cat .lake/audit.log; exit 1; }
+	@cat .lake/audit.log
+	python3 scripts/audit.py .lake/audit.log
 	python3 scripts/test_audit.py
+
+shadows:
+	lake build Shadows --wfail
+	python3 scripts/check_shadows.py
 
 check-certificates:
 	lake build check_certificate --wfail

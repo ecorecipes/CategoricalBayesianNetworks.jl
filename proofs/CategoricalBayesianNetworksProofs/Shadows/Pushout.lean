@@ -6,6 +6,8 @@ import CategoricalBayesianNetworksProofs.Pushout
 Claim `cbn.pushout`, from `variable_pushout` (with `gluing_commutes` for the square).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalBayesianNetworksProofs.Shadows.Pushout
 
 open OpenNet OpenNet.Net

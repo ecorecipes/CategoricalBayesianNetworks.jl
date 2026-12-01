@@ -44,6 +44,9 @@ jobs:
       - name: Audit theorem dependencies
         working-directory: CategoricalBayesianNetworks.jl/proofs
         run: make audit
+      - name: SA-PASS semantic alignment shadows
+        working-directory: CategoricalBayesianNetworks.jl/proofs
+        run: make shadows
       - name: Exercise the compiled JSON certificate reader
         working-directory: CategoricalBayesianNetworks.jl/proofs
         run: make check-certificates

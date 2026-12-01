@@ -6,6 +6,8 @@ import CategoricalBayesianNetworksProofs.InterpretationFunctor
 Claim `cbn.functor`, from `kernel_comp`, `map_copy` and `map_discard`.
 -/
 
+set_option autoImplicit false
+
 noncomputable section
 
 namespace CategoricalBayesianNetworksProofs.Shadows.InterpretationFunctor

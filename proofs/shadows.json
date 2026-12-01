@@ -1,0 +1,55 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "CategoricalBayesianNetworksProofs",
+  "claims": [
+    {
+      "id": "cbn.category",
+      "module": "SyntaxCategory",
+      "shadows": 2,
+      "informal_claim": "Open typed Bayesian networks modulo structural isomorphism form an actual syntax category with two-sided identities and associative sequential composition."
+    },
+    {
+      "id": "cbn.monoidal-copy-discard",
+      "module": "MonoidalCopyDiscard",
+      "shadows": 4,
+      "informal_claim": "Sequential gluing and disjoint-union tensor preserve acyclicity; typed interfaces form a symmetric monoidal copy-discard category obeying interchange; syntactic discard is not natural and hidden mechanisms are not erased."
+    },
+    {
+      "id": "cbn.pushout",
+      "module": "Pushout",
+      "shadows": 2,
+      "informal_claim": "The composite network's variable set is the pushout of its operands along the shared interface, with unique factorisation and no injectivity assumption on the output leg."
+    },
+    {
+      "id": "cbn.legged-apex",
+      "module": "LeggedAndApexPushout",
+      "shadows": 4,
+      "informal_claim": "Normalisation of general legged open networks is faithful up to structural isomorphism with both roundtrips isomorphic, and sequential gluing satisfies the attributed apex pushout universal property."
+    },
+    {
+      "id": "cbn.functor",
+      "module": "InterpretationFunctor",
+      "shadows": 2,
+      "informal_claim": "The finite sum-product interpretation is a functor into FinStoch that sends sequential composition to matrix-product composition of kernels and preserves copy and discard."
+    },
+    {
+      "id": "cbn.semantic-normalisation",
+      "module": "SemanticNormalisation",
+      "shadows": 4,
+      "informal_claim": "Every open network interprets to a stochastic kernel invariant under structural isomorphism, tensor interprets as the independent product yielding a braided strong monoidal functor, and semantic discard erases hidden mechanisms."
+    },
+    {
+      "id": "cbn.apex-enumeration",
+      "module": "ApexEnumeration",
+      "shadows": 3,
+      "informal_claim": "Exact output-first all-apex enumeration equals the interpreted kernel, normalises to one over output assignments, and assigns zero probability to inconsistent copied outputs and mismatched pass-through values."
+    },
+    {
+      "id": "cbn.certificate-soundness",
+      "module": "CertificateSoundness",
+      "shadows": 4,
+      "informal_claim": "The raw certificate checker decides Network.Valid and guarantees acyclicity and isomorphism-invariant semantics, local CPT tables normalise checked networks with exact state counts, and strict JSON reading preserves decoded records and roundtrips indices, references, and state rows."
+    }
+  ]
+}
