@@ -79,11 +79,11 @@ import Catlab.WiringDiagrams: oapply, substitute, to_wiring_diagram, to_hom_expr
 import Catlab.Graphics.WiringDiagramLayouts: box_label, wire_label
 import BayesianNetworks: validate, validation_errors, inputs, rename_variable,
                          to_graphviz
-# `is_isomorphic` is exported by both Catlab and `BayesianNetworks` and this package
-# neither defines nor extends it; the explicit import decides which one the re-export
-# below carries. (`validate` and `to_graphviz`, the other two such names, are imported
-# above because this package does add methods to them.)
-using BayesianNetworks: is_isomorphic
+# `is_isomorphic` (Catlab) and `d_separated` (MarkovCategories) are also exported by
+# `BayesianNetworks` and this package neither defines nor extends them; the explicit import
+# decides which binding the re-export below carries. (`validate` and `to_graphviz`, the
+# other two such names, are imported above because this package does add methods to them.)
+using BayesianNetworks: is_isomorphic, d_separated
 
 # Re-exported names of the packages below this one, so that
 # `using CategoricalBayesianNetworks` is a superset of `using BayesianNetworks`.
