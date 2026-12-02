@@ -17,8 +17,10 @@ carry no mechanism is the ACSet rendering of a causal theory with inputs in the 
 AlgebraicJulia open-systems pattern of [Libkind2022](@cite).
 """
 
-const OpenBayesNetObUntyped, OpenBayesNetUntyped = OpenACSetTypes(BayesNetUntyped,
-                                                                  VariableSpaceUntyped)
+const OpenBayesNetObUntyped, OpenBayesNetUntyped = OpenACSetTypes(
+    BayesNetUntyped,
+    VariableSpaceUntyped
+)
 
 @doc """
     OpenBayesNetObUntyped{Label, Position, Ref}
@@ -42,7 +44,7 @@ interface, wrapped as a Catlab `StructuredCospanOb`. `dom(o)` and `codom(o)` of 
 [`OpenBayesNet`](@ref) return one; its `.ob` field is the `VariableSpace`, which
 [`input_space`](@ref) and [`output_space`](@ref) return directly.
 """
-const OpenBayesNetOb = OpenBayesNetObUntyped{Symbol,Int,KernelRef}
+const OpenBayesNetOb = OpenBayesNetObUntyped{Symbol, Int, KernelRef}
 
 """
     OpenBayesNet
@@ -57,7 +59,7 @@ An open Bayesian network: a Catlab structured (multi)cospan whose apex is a
 Two-footed values (the results of `Open` and of the binary operations) are Catlab
 `StructuredCospan`s; `oapply` handles multicospans with one leg per port internally.
 """
-const OpenBayesNet = OpenBayesNetUntyped{Symbol,Int,KernelRef}
+const OpenBayesNet = OpenBayesNetUntyped{Symbol, Int, KernelRef}
 
 _discrete_functor(::Type{StructuredMulticospan{L}}) where {L} = L
 
@@ -99,7 +101,7 @@ end
 # so `glue` and `oapply`, which do not validate their operands, raise it before taking
 # one. With `types = (:Ref,)` it is the check of an operation that needs every reference,
 # such as building a wiring diagram.
-function _require_attributes(acs::ACSet; types=(:Label, :Position))
+function _require_attributes(acs::ACSet; types = (:Label, :Position))
     for (attr, ob, T) in attrs(acset_schema(acs))
         T in types || continue
         for p in parts(acs, ob)
@@ -116,12 +118,16 @@ function _foot(bn::AbstractBayesNet, ids::AbstractVector{<:Integer})
     vs = VariableSpace()
     vmap, smap = Int[], Int[]
     for v in ids
-        nv = add_part!(vs, :Variable; variable_name=variable_name(bn, v),
-                       space_ref=subpart(bn, v, :space_ref))
+        nv = add_part!(
+            vs, :Variable; variable_name = variable_name(bn, v),
+            space_ref = subpart(bn, v, :space_ref)
+        )
         push!(vmap, Int(v))
         for s in state_ids(bn, v)
-            add_part!(vs, :State; state_variable=nv, state_name=subpart(bn, s, :state_name),
-                      state_position=subpart(bn, s, :state_position))
+            add_part!(
+                vs, :State; state_variable = nv, state_name = subpart(bn, s, :state_name),
+                state_position = subpart(bn, s, :state_position)
+            )
             push!(smap, s)
         end
     end
@@ -130,12 +136,14 @@ end
 
 function _leg(bn::AbstractBayesNet, ids::AbstractVector{<:Integer})
     vs, vmap, smap = _foot(bn, ids)
-    return OpenACSetLeg(vs; Variable=vmap, State=smap)
+    return OpenACSetLeg(vs; Variable = vmap, State = smap)
 end
 
 # An open network with feet on the given apex variable ids, in R-form.
-function _open(bn::BayesNet, in_ids::AbstractVector{<:Integer},
-               out_ids::AbstractVector{<:Integer})
+function _open(
+        bn::BayesNet, in_ids::AbstractVector{<:Integer},
+        out_ids::AbstractVector{<:Integer}
+    )
     return OpenBayesNet(bn, _leg(bn, in_ids), _leg(bn, out_ids))
 end
 
@@ -172,8 +180,10 @@ julia> inputs(A), outputs(A)
 ([:Climate, :Irrigation], [:SoilMoisture])
 ```
 """
-function Open(bn::BayesNet; inputs::AbstractVector{Symbol}=Symbol[],
-              outputs::AbstractVector{Symbol}=Symbol[], validate::Bool=true)
+function Open(
+        bn::BayesNet; inputs::AbstractVector{Symbol} = Symbol[],
+        outputs::AbstractVector{Symbol} = Symbol[], validate::Bool = true
+    )
     in_ids = [variable_id(bn, n) for n in inputs]
     out_ids = [variable_id(bn, n) for n in outputs]
     o = _open(bn, in_ids, out_ids)
@@ -181,9 +191,11 @@ function Open(bn::BayesNet; inputs::AbstractVector{Symbol}=Symbol[],
     return o
 end
 
-function Open(bn::BayesNet, inputs::AbstractVector{Symbol}, outputs::AbstractVector{Symbol};
-              validate::Bool=true)
-    return Open(bn; inputs=inputs, outputs=outputs, validate=validate)
+function Open(
+        bn::BayesNet, inputs::AbstractVector{Symbol}, outputs::AbstractVector{Symbol};
+        validate::Bool = true
+    )
+    return Open(bn; inputs = inputs, outputs = outputs, validate = validate)
 end
 
 # Accessors
@@ -191,8 +203,12 @@ end
 
 function _two_feet(o::StructuredMulticospan{_OpenL})
     return length(feet(o)) == 2 ||
-           throw(InterfaceMismatchError(:length, 0, 2, length(feet(o)),
-                                        "an open network must have two feet (inputs and outputs)"))
+        throw(
+        InterfaceMismatchError(
+            :length, 0, 2, length(feet(o)),
+            "an open network must have two feet (inputs and outputs)"
+        )
+    )
 end
 
 """
@@ -257,8 +273,10 @@ output_variables(o::OpenBayesNetCospan) = _variable_component(right(o))
 
 function Base.show(io::IO, o::StructuredMulticospan{_OpenL})
     bn = apex(o)
-    print(io, "OpenBayesNet(", nparts(bn, :Variable), " variables, ",
-          nparts(bn, :Mechanism), " mechanisms; ")
+    print(
+        io, "OpenBayesNet(", nparts(bn, :Variable), " variables, ",
+        nparts(bn, :Mechanism), " mechanisms; "
+    )
     if length(feet(o)) == 2
         print(io, inputs(o), " -> ", outputs(o))
     else
@@ -278,18 +296,20 @@ function _leg_mismatches(leg, foot::VariableSpace, bn::AbstractBayesNet)
     for v in parts(foot, :Variable)
         w = V[v]
         ok = _in_range(bn, :Variable, w) &&
-             variable_name(foot, v) == variable_name(bn, w) &&
-             subpart(foot, v, :space_ref) == subpart(bn, w, :space_ref)
+            variable_name(foot, v) == variable_name(bn, w) &&
+            subpart(foot, v, :space_ref) == subpart(bn, w, :space_ref)
         if ok
             # Unsorted: the comparison is state by state, and sorting would read a
             # position the foot may lack (rule 5 then reports the variable).
             fs = incident(foot, v, :state_variable)
             images = [S[s] for s in fs]
             ok = allunique(images) && length(images) == nstates(bn, w) &&
-                 all(_in_range(bn, :State, t) && subpart(bn, t, :state_variable) == w &&
-                     subpart(bn, t, :state_name) == subpart(foot, s, :state_name) &&
-                     subpart(bn, t, :state_position) == subpart(foot, s, :state_position)
-                     for (s, t) in zip(fs, images))
+                all(
+                _in_range(bn, :State, t) && subpart(bn, t, :state_variable) == w &&
+                    subpart(bn, t, :state_name) == subpart(foot, s, :state_name) &&
+                    subpart(bn, t, :state_position) == subpart(foot, s, :state_position)
+                    for (s, t) in zip(fs, images)
+            )
         end
         ok || push!(bad, v)
     end
@@ -300,8 +320,10 @@ end
 # network: `BayesianNetworks` allows an unset reference, which only the semantics layer
 # needs bound.
 function _all_attributes_set(acs)
-    return all(_has_value(x)
-               for (attr, _, _) in attrs(acset_schema(acs)) for x in subpart(acs, attr))
+    return all(
+        _has_value(x)
+            for (attr, _, _) in attrs(acset_schema(acs)) for x in subpart(acs, attr)
+    )
 end
 
 # Naturality of a leg whose `_leg_mismatches` is empty. Catlab's `is_natural` applies the
@@ -324,9 +346,11 @@ end
 # `(names, ids)` pair rule 2 reports, which is what lets an open network report its foot
 # and a wiring diagram its apex. Shared by `validation_errors(::OpenBayesNet)` and by
 # `to_wiring_diagram`, so both read the rules from one place.
-function _check_interface_rules!(errs, bn::AbstractBayesNet,
-                                 in_ids::AbstractVector{<:Integer}, label)
-    seen = Dict{Int,Int}()
+function _check_interface_rules!(
+        errs, bn::AbstractBayesNet,
+        in_ids::AbstractVector{<:Integer}, label
+    )
+    seen = Dict{Int, Int}()
     dup = Int[]
     for (i, w) in enumerate(in_ids)
         haskey(seen, w) ? push!(dup, i) : (seen[w] = i)
@@ -359,8 +383,10 @@ function _check_interface!(errs, o::OpenBayesNetCospan)
     end
     natural || return
     # Rules 1 to 3, with repeated inputs reported by their position in the foot.
-    _check_interface_rules!(errs, bn, _variable_component(left(o)),
-                            dup -> (variable_name.(Ref(fin), dup), dup))
+    _check_interface_rules!(
+        errs, bn, _variable_component(left(o)),
+        dup -> (variable_name.(Ref(fin), dup), dup)
+    )
     return
 end
 
@@ -383,9 +409,9 @@ An unset space reference is structurally valid, as in `BayesianNetworks`. A leg
 preserves it when the foot's copy is unset too; a reference set on one side only
 breaks rule 5.
 """
-function validation_errors(o::OpenBayesNetCospan; unique_names::Bool=false)
-    errs = validation_errors(apex(o); closed=false, unique_names=unique_names)
-    any(e -> e isa Union{DanglingReferenceError,MissingAttributeError}, errs) &&
+function validation_errors(o::OpenBayesNetCospan; unique_names::Bool = false)
+    errs = validation_errors(apex(o); closed = false, unique_names = unique_names)
+    any(e -> e isa Union{DanglingReferenceError, MissingAttributeError}, errs) &&
         return errs
     _check_interface!(errs, o)
     return errs

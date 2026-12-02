@@ -44,17 +44,17 @@ module CategoricalBayesianNetworks
 
 using Catlab, Catlab.CategoricalAlgebra
 using Catlab.CategoricalAlgebra: StructuredCospan, StructuredMulticospan,
-                                 StructuredCospanOb,
-                                 OpenACSetTypes, OpenACSetLeg, apex, legs, feet, left,
-                                 right,
-                                 force, components, is_natural, infer_acset_cat, pushout,
-                                 pullback, ACSetTransformation,
-                                 Cospan, coproduct, copair
+    StructuredCospanOb,
+    OpenACSetTypes, OpenACSetLeg, apex, legs, feet, left,
+    right,
+    force, components, is_natural, infer_acset_cat, pushout,
+    pullback, ACSetTransformation,
+    Cospan, coproduct, copair
 using Catlab.WiringDiagrams: UndirectedWiringDiagram, nboxes, boxes, ports, junction,
-                             WiringDiagram, Box, Port, Wire, InputPort, OutputPort,
-                             add_box!, add_wire!, input_id, output_id, box_ids, box,
-                             input_ports, output_ports, in_wires, out_wires, wires,
-                             nwires
+    WiringDiagram, Box, Port, Wire, InputPort, OutputPort,
+    add_box!, add_wire!, input_id, output_id, box_ids, box,
+    input_ports, output_ports, in_wires, out_wires, wires,
+    nwires
 using Catlab.Graphics: LayoutOrientation, LeftToRight, TopToBottom
 using Catlab.Programs: @relation
 using ACSets
@@ -68,17 +68,17 @@ using BayesianNetworks
 # helpers and the structural predicates; none of them is part of that package's public
 # interface, and this package is the only consumer.
 using BayesianNetworks: BayesianNetworks, AbstractVariableSpace, AbstractBayesNet,
-                        BayesNetUntyped, VariableSpace, VariableSpaceUntyped,
-                        JSON3, StructTypes,
-                        DEFAULT_MAX_STATES, _closed_semantics, _complete_spaces,
-                        _factors, _in_range, _joint_atol, _mechanism_id, _state_table,
-                        _mechanism_spaces, _product, _variable_id, _with
+    BayesNetUntyped, VariableSpace, VariableSpaceUntyped,
+    JSON3, StructTypes,
+    DEFAULT_MAX_STATES, _closed_semantics, _complete_spaces,
+    _factors, _in_range, _joint_atol, _mechanism_id, _state_table,
+    _mechanism_spaces, _product, _variable_id, _with
 
 import Catlab.Theories: compose, otimes, munit, dom, codom, id, braid, ⋅, ⊗
 import Catlab.WiringDiagrams: oapply, substitute, to_wiring_diagram, to_hom_expr
 import Catlab.Graphics.WiringDiagramLayouts: box_label, wire_label
 import BayesianNetworks: validate, validation_errors, inputs, rename_variable,
-                         to_graphviz
+    to_graphviz
 # `is_isomorphic` (Catlab) and `d_separated` (MarkovCategories) are also exported by
 # `BayesianNetworks` and this package neither defines nor extends them; the explicit import
 # decides which binding the re-export below carries. (`validate` and `to_graphviz`, the
@@ -93,22 +93,22 @@ end
 # Re-exported Catlab names for open networks: structured-cospan accessors, the
 # symmetric monoidal operations and undirected wiring diagrams.
 export apex, legs, feet, dom, codom, compose, otimes, munit, id, ⋅, ⊗, oapply,
-       UndirectedWiringDiagram, @relation
+    UndirectedWiringDiagram, @relation
 # Re-exported Catlab names for directed wiring diagrams and their expressions.
 export WiringDiagram, Box, Port, Wire, InputPort, OutputPort, add_box!, add_wire!,
-       input_id, output_id, box_ids, box, boxes, nboxes, wires, nwires, input_ports,
-       output_ports, in_wires, out_wires, to_wiring_diagram, to_hom_expr,
-       LeftToRight, TopToBottom
+    input_id, output_id, box_ids, box, boxes, nboxes, wires, nwires, input_ports,
+    output_ports, in_wires, out_wires, to_wiring_diagram, to_hom_expr,
+    LeftToRight, TopToBottom
 # Re-exported MarkovCategories names for the free expressions of `src/evaluation.jl`.
 export evaluate, FreeMarkovCategory, ThMarkovCategory, mcopy, delete, braid, Δ, ◊, σ,
-       Ob, Hom
+    Ob, Hom
 # MarkovCategories' error from `evaluate`, and its root (ADR 0013).
 export UnboundGeneratorError, FiniteKernelsError
 
 # open.jl
 export OpenBayesNetObUntyped, OpenBayesNetUntyped, OpenBayesNetOb, OpenBayesNet, Open,
-       outputs, input_space, output_space, input_variables, output_variables, left_leg,
-       right_leg
+    outputs, input_space, output_space, input_variables, output_variables, left_leg,
+    right_leg
 # composition.jl
 export interface_matches, compose_structural, glue, validate_composition, substitute
 # certificates.jl
@@ -117,18 +117,18 @@ export open_network_certificate
 export export_open_certificate, export_open_operation_certificate, OpenCertificateError
 # wiring.jl
 export VariablePort, MechanismBox, BayesWiringDiagram, from_wiring_diagram,
-       wiring_expression
+    wiring_expression
 # evaluation.jl
 export to_free_expression, free_generators, categorical_joint, interpret,
-       merge_kernels, ConflictingKernelError
+    merge_kernels, ConflictingKernelError
 # stratification.jl
 export SchBayesNetStruct, BayesNetStruct, unlabel_bayesnet, TypedBayesNet, bn_type_net,
-       typed_bayesnet, stratum_bayesnet, StratifiedBayesNet, stratify,
-       stratify_with_witness, lift_kernels
+    typed_bayesnet, stratum_bayesnet, StratifiedBayesNet, stratify,
+    stratify_with_witness, lift_kernels
 # morphisms.jl
 export BayesNetMorphism, bayesnet_morphism, id_morphism, compose_morphisms,
-       is_valid_morphism, is_state_coarsening, is_lumpable, pushforward_kernels,
-       pushforward
+    is_valid_morphism, is_state_coarsening, is_lumpable, pushforward_kernels,
+    pushforward
 
 include("errors.jl")
 include("open.jl")

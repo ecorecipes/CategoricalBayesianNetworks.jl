@@ -14,9 +14,9 @@ The shared helpers (`_factors`, `_product`, `_joint_atol`, `DEFAULT_MAX_STATES`)
 
 const _Free = FreeMarkovCategory
 
-function _free_tensor(objs, syntax::Module=_Free)
+function _free_tensor(objs, syntax::Module = _Free)
     return isempty(objs) ? munit(syntax.Ob) :
-           foldl(otimes, objs)
+        foldl(otimes, objs)
 end
 
 """
@@ -53,7 +53,7 @@ one algorithm, reached from the syntax and from a diagram.
 """
 function to_free_expression(m::BayesModel)
     bn = m.syntax
-    validate(bn; closed=true, unique_names=true)
+    validate(bn; closed = true, unique_names = true)
     order = topological_order(bn)
     vnames = Set(variable_names(bn))
     for v in order
@@ -64,9 +64,15 @@ function to_free_expression(m::BayesModel)
     # The three steps are exactly what `wiring_expression` does for every box of a
     # diagram, so the closed model is handed to it as the diagram with no inputs and
     # every variable as an output, in topological order.
-    return wiring_expression(to_wiring_diagram(bn;
-                                               outputs=Symbol[variable_name(bn, v)
-                                                              for v in order]))
+    return wiring_expression(
+        to_wiring_diagram(
+            bn;
+            outputs = Symbol[
+                variable_name(bn, v)
+                    for v in order
+            ]
+        )
+    )
 end
 
 """
@@ -79,8 +85,8 @@ distinct (`DuplicateNameError`), matching [`to_free_expression`](@ref).
 """
 function free_generators(m::BayesModel)
     bn = m.syntax
-    gens = Dict{Symbol,Any}()
-    vids = Dict{Symbol,Int}()
+    gens = Dict{Symbol, Any}()
+    vids = Dict{Symbol, Int}()
     for v in variables(bn)
         vname = variable_name(bn, v)
         haskey(vids, vname) &&
@@ -88,7 +94,7 @@ function free_generators(m::BayesModel)
         vids[vname] = v
         gens[vname] = space(m, vname)
     end
-    mids = Dict{Symbol,Int}()
+    mids = Dict{Symbol, Int}()
     for mech in mechanisms(bn)
         mname = mechanism_name(bn, mech)
         haskey(vids, mname) &&
@@ -110,8 +116,8 @@ interpreted in FinStoch by MarkovCategories' functor, with no enumeration of ass
 Proposition 1 (SPEC §5, §61) states that this equals `joint_distribution`; the
 test suite checks it on every example and on random networks.
 """
-function categorical_joint(m::BayesModel; atol::Real=DEFAULT_ATOL)
-    validate(m; closed=true, unique_names=true, semantics=true, atol=atol)
+function categorical_joint(m::BayesModel; atol::Real = DEFAULT_ATOL)
+    validate(m; closed = true, unique_names = true, semantics = true, atol = atol)
     return evaluate(to_free_expression(m), free_generators(m))
 end
 
@@ -133,8 +139,10 @@ a mechanism alike share a reference. `interpret` cannot detect this -- by the ti
 one dictionary, the losing kernel is gone, and a genuine duplicate such as `A ⊗ A` looks
 exactly the same -- so combine kernels with this function rather than with `merge`.
 """
+merge_kernels() = Dict{KernelRef, FiniteKernel}()
+
 function merge_kernels(ds::AbstractDict{<:KernelRef}...)
-    out = Dict{KernelRef,FiniteKernel}()
+    out = Dict{KernelRef, FiniteKernel}()
     for d in ds, (ref, k) in d
         prev = get(out, ref, nothing)
         prev === nothing || prev == k || throw(ConflictingKernelError(ref, prev, k))
@@ -169,17 +177,19 @@ elimination.
 Propositions 2 and 3 (SPEC §55.5): `interpret(compose(A, B)) ≈ compose(interpret(A),
 interpret(B))` and `interpret(otimes(A, B)) ≈ otimes(interpret(A), interpret(B))`.
 """
-function interpret(o::OpenBayesNetCospan, lookup; max_states::Integer=DEFAULT_MAX_STATES,
-                   atol::Real=DEFAULT_ATOL)
+function interpret(
+        o::OpenBayesNetCospan, lookup; max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     validate(o)
     bn = apex(o)
     in_ids, out_ids = input_variables(o), output_variables(o)
     ids = variables(bn)
-    n = prod(BigInt[nstates(bn, v) for v in ids]; init=big(1))
+    n = prod(BigInt[nstates(bn, v) for v in ids]; init = big(1))
     n <= max_states || throw(ModelTooLargeError(Int(min(n, typemax(Int))), max_states))
-    pos = Dict{Int,Int}(v => i for (i, v) in enumerate(ids))
+    pos = Dict{Int, Int}(v => i for (i, v) in enumerate(ids))
     dims = Tuple(nstates(bn, v) for v in ids)
-    factors = _factors(bn, lookup, pos; atol=atol)
+    factors = _factors(bn, lookup, pos; atol = atol)
     X = FiniteSpace(FiniteAxis[axis(bn, v) for v in in_ids])
     Y = FiniteSpace(FiniteAxis[axis(bn, v) for v in out_ids])
     T = zeros(Float64, (size(Y)..., size(X)...))
@@ -189,7 +199,7 @@ function interpret(o::OpenBayesNetCospan, lookup; max_states::Integer=DEFAULT_MA
         p == 0 && continue
         T[ntuple(j -> ci[sel[j]], length(sel))...] += p
     end
-    return FiniteKernel(X, Y, T; atol=_joint_atol(atol, length(factors)))
+    return FiniteKernel(X, Y, T; atol = _joint_atol(atol, length(factors)))
 end
 
 interpret(o::OpenBayesNetCospan, m::BayesModel; kw...) = interpret(o, m.kernels; kw...)

@@ -20,4 +20,6 @@ using CategoricalBayesianNetworks
     include("test_morphisms.jl")
     include("test_errors.jl")
     include("test_docstrings.jl")
+    include("test_aqua.jl")
+    include("test_jet.jl")
 end

@@ -170,7 +170,7 @@ headlines and rejects source escape hatches and axioms outside `propext`,
 
 ## Style
 
-JuliaFormatter `yas`; docstrings on every exported name, which `test/test_docstrings.jl` enforces; the docs
+Formatted with `Runic.jl`; docstrings on every exported name, which `test/test_docstrings.jl` enforces; the docs
 build is strict (no `warnonly`), so a docstring left out of the manual or a broken `@ref` fails it; typed
 exceptions with variable names in the message, following ADR 0013: they live in `src/errors.jl` and subtype
 the nearest root (`FiniteKernelsError`, `BayesianNetworkFormatsError` or `BayesNetError`), invalid arguments

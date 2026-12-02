@@ -9,8 +9,12 @@ using Random
         @test expr isa FreeMarkovCategory.Hom
         @test dom(expr) == munit(FreeMarkovCategory.Ob)
         @test codom(expr) ==
-              otimes([Ob(FreeMarkovCategory, x)
-                      for x in variable_name.(Ref(bn), topological_order(bn))])
+            otimes(
+            [
+                Ob(FreeMarkovCategory, x)
+                    for x in variable_name.(Ref(bn), topological_order(bn))
+            ]
+        )
         gens = free_generators(m)
         @test gens[:Climate] == space(m, :Climate)
         @test gens[:Occupancy_mechanism] == kernel(m, :Occupancy)
@@ -20,16 +24,30 @@ using Random
         @test C.codom == joint_distribution(m).codom
         @test C ≈ evaluate(expr, gens)
         # The expression has the expected shape on a chain and a fork.
-        chain = bind_cpt(BayesModel(bayesnet(:X => [:a, :b], :Y => [:c, :d];
-                                             mechanisms=[:Y => :X])),
-                         [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8]])
+        chain = bind_cpt(
+            BayesModel(
+                bayesnet(
+                    :X => [:a, :b], :Y => [:c, :d];
+                    mechanisms = [:Y => :X]
+                )
+            ),
+            [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8]]
+        )
         e = to_free_expression(chain)
         @test string(e) == "compose(X_mechanism,mcopy(X),otimes(id(X),Y_mechanism))"
-        @test categorical_joint(chain).table ≈ [0.3*0.9 0.3*0.1; 0.7*0.2 0.7*0.8]
-        fork = bind_cpt(BayesModel(bayesnet(:X => [:a, :b], :Y => [:c, :d], :Z => [:e, :f];
-                                            mechanisms=[:Y => :X, :Z => :X])),
-                        [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8],
-                         :Z => [0.5 0.5; 0.1 0.9]])
+        @test categorical_joint(chain).table ≈ [0.3 * 0.9 0.3 * 0.1; 0.7 * 0.2 0.7 * 0.8]
+        fork = bind_cpt(
+            BayesModel(
+                bayesnet(
+                    :X => [:a, :b], :Y => [:c, :d], :Z => [:e, :f];
+                    mechanisms = [:Y => :X, :Z => :X]
+                )
+            ),
+            [
+                :X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8],
+                :Z => [0.5 0.5; 0.1 0.9],
+            ]
+        )
         ef = to_free_expression(fork)
         @test occursin("braid", string(ef))   # the copy of X is moved past Y
         @test categorical_joint(fork) ≈ joint_distribution(fork)
@@ -39,10 +57,16 @@ using Random
         tz[1, 2, :] = [0.1, 0.1, 0.8]
         tz[2, 1, :] = [0.6, 0.2, 0.2]
         tz[2, 2, :] = [0.3, 0.3, 0.4]
-        rev = bind_cpt(BayesModel(bayesnet(:X => [:a, :b], :Y => [:c, :d],
-                                           :Z => [:e, :f, :g];
-                                           mechanisms=[:Y => :X, :Z => (:Y, :X)])),
-                       [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8], :Z => tz])
+        rev = bind_cpt(
+            BayesModel(
+                bayesnet(
+                    :X => [:a, :b], :Y => [:c, :d],
+                    :Z => [:e, :f, :g];
+                    mechanisms = [:Y => :X, :Z => (:Y, :X)]
+                )
+            ),
+            [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8], :Z => tz]
+        )
         @test names(kernel(rev, :Z).dom) == [:Y, :X]
         @test categorical_joint(rev) ≈ joint_distribution(rev)
         # Interventions are evaluated categorically too.
@@ -52,39 +76,55 @@ using Random
         # Preconditions.
         @test_throws MissingKernelError categorical_joint(BayesModel(reference_habitat_bn()))
         @test_throws MissingMechanismError to_free_expression(BayesModel(biotic_bn()))
-        clash = bayesnet(:X => [:a, :b]; closed=false)
-        add_mechanism!(clash, :X; name=:X)
+        clash = bayesnet(:X => [:a, :b]; closed = false)
+        add_mechanism!(clash, :X; name = :X)
         @test_throws DuplicateNameError to_free_expression(BayesModel(clash))
         clash_model = bind_cpt(BayesModel(clash), :X => [0.4, 0.6])
         @test_throws DuplicateNameError free_generators(clash_model)
         # Duplicate mechanism names in `free_generators` are rejected too.
-        dup_mech = bayesnet(:X => [:a, :b], :Y => [:c, :d]; closed=false)
-        add_mechanism!(dup_mech, :X; name=:M)
-        add_mechanism!(dup_mech, :Y; name=:M)
-        dup_mech_model = bind_cpt(BayesModel(dup_mech),
-                                  [:X => [0.5, 0.5], :Y => [0.5, 0.5]])
+        dup_mech = bayesnet(:X => [:a, :b], :Y => [:c, :d]; closed = false)
+        add_mechanism!(dup_mech, :X; name = :M)
+        add_mechanism!(dup_mech, :Y; name = :M)
+        dup_mech_model = bind_cpt(
+            BayesModel(dup_mech),
+            [:X => [0.5, 0.5], :Y => [0.5, 0.5]]
+        )
         @test_throws DuplicateNameError free_generators(dup_mech_model)
     end
 
     @testset "interpret (Propositions 2 and 3)" begin
         refs(xs) = Dict(x => NamedRef("$(x)_mechanism") for x in xs)
-        A = Open(bayesnet(:Climate => [:dry, :normal, :wet], :Irrigation => [:low, :high],
-                          :SoilMoisture => [:low, :medium, :high];
-                          mechanisms=[:SoilMoisture => (:Climate, :Irrigation)],
-                          kernel_refs=refs([:Climate, :Irrigation, :SoilMoisture]));
-                 outputs=[:SoilMoisture])
-        B = Open(bayesnet(:SoilMoisture => [:low, :medium, :high],
-                          :GrazingPressure => [:low, :high],
-                          :Vegetation => [:sparse, :moderate, :dense],
-                          :HabitatQuality => [:poor, :good],
-                          :Occupancy => [:absent, :present];
-                          mechanisms=[:GrazingPressure => (),
-                                      :Vegetation => (:SoilMoisture, :GrazingPressure),
-                                      :HabitatQuality => :Vegetation,
-                                      :Occupancy => :HabitatQuality], closed=false,
-                          kernel_refs=refs([:GrazingPressure, :Vegetation, :HabitatQuality,
-                                            :Occupancy]));
-                 inputs=[:SoilMoisture], outputs=[:Occupancy])
+        A = Open(
+            bayesnet(
+                :Climate => [:dry, :normal, :wet], :Irrigation => [:low, :high],
+                :SoilMoisture => [:low, :medium, :high];
+                mechanisms = [:SoilMoisture => (:Climate, :Irrigation)],
+                kernel_refs = refs([:Climate, :Irrigation, :SoilMoisture])
+            );
+            outputs = [:SoilMoisture]
+        )
+        B = Open(
+            bayesnet(
+                :SoilMoisture => [:low, :medium, :high],
+                :GrazingPressure => [:low, :high],
+                :Vegetation => [:sparse, :moderate, :dense],
+                :HabitatQuality => [:poor, :good],
+                :Occupancy => [:absent, :present];
+                mechanisms = [
+                    :GrazingPressure => (),
+                    :Vegetation => (:SoilMoisture, :GrazingPressure),
+                    :HabitatQuality => :Vegetation,
+                    :Occupancy => :HabitatQuality,
+                ], closed = false,
+                kernel_refs = refs(
+                    [
+                        :GrazingPressure, :Vegetation, :HabitatQuality,
+                        :Occupancy,
+                    ]
+                )
+            );
+            inputs = [:SoilMoisture], outputs = [:Occupancy]
+        )
         kA = interpret(A, m)
         @test kA.dom == FiniteSpace() && kA.codom == space(m, :SoilMoisture)
         @test kA ≈ marginal(m, :SoilMoisture)
@@ -95,23 +135,23 @@ using Random
         C = compose(A, B)
         @test interpret(C, m) ≈ compose(kA, kB)
         @test interpret(C, m) ≈ marginal(m, :Occupancy)
-        @test interpret(glue(A, B; along=[:SoilMoisture => :SoilMoisture]), m) ≈ kA ⋅ kB
+        @test interpret(glue(A, B; along = [:SoilMoisture => :SoilMoisture]), m) ≈ kA ⋅ kB
         # Proposition 2: tensor.
         @test interpret(otimes(A, B), m) ≈ otimes(kA, kB)
         @test interpret(A ⊗ A, m) ≈ kA ⊗ kA
         # Inputs passed through and duplicated outputs.
-        Bp = Open(apex(B); inputs=[:SoilMoisture], outputs=[:SoilMoisture, :Occupancy])
+        Bp = Open(apex(B); inputs = [:SoilMoisture], outputs = [:SoilMoisture, :Occupancy])
         kp = interpret(Bp, m)
         @test names(kp.codom) == [:SoilMoisture, :Occupancy]
         @test all(kp.table[i, :, i] ≈ kB.table[:, i] for i in 1:3)
         @test all(kp.table[i, :, j] ≈ zeros(2) for i in 1:3, j in 1:3 if i != j)
-        Bd = Open(apex(B); inputs=[:SoilMoisture], outputs=[:Occupancy, :Occupancy])
+        Bd = Open(apex(B); inputs = [:SoilMoisture], outputs = [:Occupancy, :Occupancy])
         kd = interpret(Bd, m)
         @test kd ≈ compose(kB, mcopy(space(m, :Occupancy)))
         # Kernels keyed by variable name, and errors.
         byname = Dict(x => kernel(m, x) for x in variable_names(syntax(m)))
         @test interpret(B, byname) ≈ kB
-        @test_throws MissingKernelError interpret(B, Dict{KernelRef,FiniteKernel}())
+        @test_throws MissingKernelError interpret(B, Dict{KernelRef, FiniteKernel}())
         @test_throws MissingKernelError interpret(abiotic_open(), m)   # NoRef mechanisms
         # An unset `kernel_ref` is structurally valid, but kernels keyed by reference need
         # it: `BayesianNetworks`' lookup raises `MissingAttributeError`, not `MethodError`.
@@ -124,12 +164,16 @@ using Random
             err
         end
         @test e == MissingAttributeError(:Mechanism, mu, :kernel_ref)
-        @test_throws KernelBindingError interpret(B,
-                                                  Dict(x => kernel(m, :Climate)
-                                                       for x in variable_names(apex(B))))
-        @test_throws ModelTooLargeError interpret(B, m; max_states=10)
+        @test_throws KernelBindingError interpret(
+            B,
+            Dict(
+                x => kernel(m, :Climate)
+                    for x in variable_names(apex(B))
+            )
+        )
+        @test_throws ModelTooLargeError interpret(B, m; max_states = 10)
         # A closed model as an open network with all variables as outputs is the joint.
-        full = Open(syntax(m); outputs=variable_name.(Ref(bn), topological_order(bn)))
+        full = Open(syntax(m); outputs = variable_name.(Ref(bn), topological_order(bn)))
         @test interpret(full, m) ≈ joint_distribution(m)
     end
 
@@ -137,16 +181,22 @@ using Random
         # The same model as `BayesianNetworks`' brute-force tolerance test: rows off by
         # 5e-8, as a file with rounded probabilities gives. The categorical evaluator and
         # `interpret` must accept the tolerance they were built with, not only `validate`.
-        rough = bind_cpt(BayesModel(bayesnet(:X => [:a, :b], :Y => [:c, :d];
-                                             mechanisms=[:Y => :X])),
-                         [:X => [0.5, 0.5 + 5e-8], :Y => [0.9 0.1; 0.2 0.8]];
-                         atol=1e-6)
+        rough = bind_cpt(
+            BayesModel(
+                bayesnet(
+                    :X => [:a, :b], :Y => [:c, :d];
+                    mechanisms = [:Y => :X]
+                )
+            ),
+            [:X => [0.5, 0.5 + 5.0e-8], :Y => [0.9 0.1; 0.2 0.8]];
+            atol = 1.0e-6
+        )
         @test_throws UnnormalizedKernelError categorical_joint(rough)
-        J = joint_distribution(rough; atol=1e-6)
-        @test categorical_joint(rough; atol=1e-6) ≈ J
-        O = Open(syntax(rough); outputs=[:Y])
+        J = joint_distribution(rough; atol = 1.0e-6)
+        @test categorical_joint(rough; atol = 1.0e-6) ≈ J
+        O = Open(syntax(rough); outputs = [:Y])
         @test_throws UnnormalizedKernelError interpret(O, rough)
-        @test interpret(O, rough; atol=1e-6).table ≈ marginal(rough, :Y; atol=1e-6).table
+        @test interpret(O, rough; atol = 1.0e-6).table ≈ marginal(rough, :Y; atol = 1.0e-6).table
     end
 end
 
@@ -159,12 +209,14 @@ end
     # duplicate such as `A ⊗ A` presents identically -- so the check belongs in the merge.
     st(n, p) = [Symbol(p * string(i)) for i in 1:n]
     function piece(tab, h)
-        bn = bayesnet(:Q => st(3, "q"), h => st(5, "h");
-                      mechanisms=[h => (:Q,)], closed=false)
+        bn = bayesnet(
+            :Q => st(3, "q"), h => st(5, "h");
+            mechanisms = [h => (:Q,)], closed = false
+        )
         m = bind_cpt(BayesModel(bn), h => tab)
-        return m, Open(syntax(m); inputs=[:Q], outputs=[h])
+        return m, Open(syntax(m); inputs = [:Q], outputs = [h])
     end
-    nrm(t) = t ./ sum(t; dims=2)
+    nrm(t) = t ./ sum(t; dims = 2)
     tA = nrm([0.1 0.2 0.3 0.2 0.2; 0.3 0.1 0.1 0.4 0.1; 0.2 0.2 0.2 0.2 0.2])
     tB = nrm([0.4 0.1 0.1 0.2 0.2; 0.1 0.5 0.1 0.2 0.1; 0.3 0.3 0.1 0.2 0.1])
 
@@ -173,8 +225,10 @@ end
     @test_throws ConflictingKernelError merge_kernels(mA, mB)
     @test_throws ConflictingKernelError merge_kernels(kernels(mA), kernels(mB))
     # The silent-loss path that motivated the check.
-    @test !(interpret(otimes(A, B), merge(kernels(mA), kernels(mB))) ≈
-            tensor_kernel(interpret(A, mA), interpret(B, mB)))
+    @test !(
+        interpret(otimes(A, B), merge(kernels(mA), kernels(mB))) ≈
+            tensor_kernel(interpret(A, mA), interpret(B, mB))
+    )
 
     # Distinct names carry distinct references; the merge is then clean and Proposition 3
     # holds exactly.
@@ -185,4 +239,5 @@ end
 
     # A genuine duplicate shares a reference with itself and must still merge.
     @test merge_kernels(mA2, mA2) == kernels(mA2)
+    @test merge_kernels() == Dict{KernelRef, FiniteKernel}()
 end

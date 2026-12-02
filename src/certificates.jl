@@ -1,21 +1,29 @@
-_certificate_ref(::NoRef, owner) = (tag="noRef",)
-_certificate_ref(ref::NamedRef, owner) = (tag="named", id=ref.id)
-_certificate_ref(ref::PointMassRef, owner) = (tag="pointMass", state=String(ref.state))
-_certificate_ref(ref::PolicyRef, owner) = (tag="policy", decision=String(ref.decision))
+_certificate_ref(::NoRef, owner) = (tag = "noRef",)
+_certificate_ref(ref::NamedRef, owner) = (tag = "named", id = ref.id)
+_certificate_ref(ref::PointMassRef, owner) = (tag = "pointMass", state = String(ref.state))
+_certificate_ref(ref::PolicyRef, owner) = (tag = "policy", decision = String(ref.decision))
 # A reference type the v1 profile has no tag for (a user-defined `KernelRef` subtype) is
 # model content the certificate cannot represent (ADR 0015), so `OpenCertificateError`.
 function _certificate_ref(ref::KernelRef, owner)
     path, name = owner
-    return throw(OpenCertificateError(:unsupported_reference, path, name,
-                                      "OpenNet.RawCertificate/v1 does not support reference type $(typeof(ref))"))
+    return throw(
+        OpenCertificateError(
+            :unsupported_reference, path, name,
+            "OpenNet.RawCertificate/v1 does not support reference type $(typeof(ref))"
+        )
+    )
 end
 # An unset reference (`nothing`, or an attribute variable) is structurally valid, since
 # only the semantics layer needs one bound. The certificate records the value of every
 # reference, so it cannot represent one (ADR 0015). `owner` names the part and attribute.
-function _certificate_ref(::Union{Nothing,AttrVar}, owner)
+function _certificate_ref(::Union{Nothing, AttrVar}, owner)
     path, name, ob, id, attr = owner
-    return throw(OpenCertificateError(:unset_reference, path, name,
-                                      "$ob $id has no value for $attr, and OpenNet.RawCertificate/v1 records every reference (NoRef() records none)"))
+    return throw(
+        OpenCertificateError(
+            :unset_reference, path, name,
+            "$ob $id has no value for $attr, and OpenNet.RawCertificate/v1 records every reference (NoRef() records none)"
+        )
+    )
 end
 
 function _certificate_ranks(bn::AbstractBayesNet, ids::Vector{Int}, supplied)
@@ -46,14 +54,24 @@ function _certificate_ranks(bn::AbstractBayesNet, ids::Vector{Int}, supplied)
 end
 
 function _certificate_boundary(foot::AbstractVariableSpace, mapping::Vector{Int}, dense)
-    return [(varId=dense[mapping[i]],
-             attrs=(name=String(variable_name(foot, v)),
-                    spaceRef=_certificate_ref(subpart(foot, v, :space_ref),
-                                              ("boundary.spaceRef",
-                                               variable_name(foot, v), :Variable, v,
-                                               :space_ref)),
-                    states=String.(states(foot, v))))
-            for (i, v) in enumerate(parts(foot, :Variable))]
+    return [
+        (
+            varId = dense[mapping[i]],
+            attrs = (
+                name = String(variable_name(foot, v)),
+                spaceRef = _certificate_ref(
+                    subpart(foot, v, :space_ref),
+                    (
+                        "boundary.spaceRef",
+                        variable_name(foot, v), :Variable, v,
+                        :space_ref,
+                    )
+                ),
+                states = String.(states(foot, v)),
+            ),
+        )
+            for (i, v) in enumerate(parts(foot, :Variable))
+    ]
 end
 
 """
@@ -85,33 +103,59 @@ specified in `proofs/EXPORTER-CONTRACT.md`. Exporting is not by itself a proof
 that the Julia runtime, serializer or numerical implementation has been verified;
 the Lean checker establishes validity of the supplied finite record.
 """
-function open_network_certificate(o::OpenBayesNetCospan; ranks=nothing)
-    validate(o; unique_names=false)
+function open_network_certificate(o::OpenBayesNetCospan; ranks = nothing)
+    validate(o; unique_names = false)
     bn = apex(o)
     ids = collect(Int, parts(bn, :Variable))
     dense = Dict(v => i - 1 for (i, v) in enumerate(ids))
     rank = _certificate_ranks(bn, ids, ranks)
-    variable_data = [(name=String(variable_name(bn, v)),
-                      spaceRef=_certificate_ref(subpart(bn, v, :space_ref),
-                                                ("variables.spaceRef",
-                                                 variable_name(bn, v), :Variable, v,
-                                                 :space_ref)),
-                      stateRows=[(name=String(subpart(bn, s, :state_name)),
-                                  position=subpart(bn, s, :state_position))
-                                 for s in incident(bn, v, :state_variable)],
-                      rank=rank[v]) for v in ids]
-    mechanism_data = [(name=String(mechanism_name(bn, m)),
-                       kernelRef=_certificate_ref(subpart(bn, m, :kernel_ref),
-                                                  ("mechanisms.kernelRef",
-                                                   mechanism_name(bn, m), :Mechanism, m,
-                                                   :kernel_ref)),
-                       target=dense[target(bn, m)],
-                       inputRows=[(varId=dense[subpart(bn, i, :input_variable)],
-                                   position=subpart(bn, i, :input_position))
-                                  for i in incident(bn, m, :input_mechanism)])
-                      for m in parts(bn, :Mechanism)]
-    return (format="OpenNet.RawCertificate/v1", variableCount=length(ids),
-            variableData=variable_data, mechanisms=mechanism_data,
-            inputs=_certificate_boundary(input_space(o), input_variables(o), dense),
-            outputs=_certificate_boundary(output_space(o), output_variables(o), dense))
+    variable_data = [
+        (
+            name = String(variable_name(bn, v)),
+            spaceRef = _certificate_ref(
+                subpart(bn, v, :space_ref),
+                (
+                    "variables.spaceRef",
+                    variable_name(bn, v), :Variable, v,
+                    :space_ref,
+                )
+            ),
+            stateRows = [
+                (
+                    name = String(subpart(bn, s, :state_name)),
+                    position = subpart(bn, s, :state_position),
+                )
+                    for s in incident(bn, v, :state_variable)
+            ],
+            rank = rank[v],
+        ) for v in ids
+    ]
+    mechanism_data = [
+        (
+            name = String(mechanism_name(bn, m)),
+            kernelRef = _certificate_ref(
+                subpart(bn, m, :kernel_ref),
+                (
+                    "mechanisms.kernelRef",
+                    mechanism_name(bn, m), :Mechanism, m,
+                    :kernel_ref,
+                )
+            ),
+            target = dense[target(bn, m)],
+            inputRows = [
+                (
+                    varId = dense[subpart(bn, i, :input_variable)],
+                    position = subpart(bn, i, :input_position),
+                )
+                    for i in incident(bn, m, :input_mechanism)
+            ],
+        )
+            for m in parts(bn, :Mechanism)
+    ]
+    return (
+        format = "OpenNet.RawCertificate/v1", variableCount = length(ids),
+        variableData = variable_data, mechanisms = mechanism_data,
+        inputs = _certificate_boundary(input_space(o), input_variables(o), dense),
+        outputs = _certificate_boundary(output_space(o), output_variables(o), dense),
+    )
 end

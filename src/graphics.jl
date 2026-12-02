@@ -16,9 +16,11 @@ Draw the apex of an open network with `BayesianNetworks.to_graphviz`, with the i
 variables given a dashed border and the output variables a bold one. Every keyword of
 the network method is accepted.
 """
-function to_graphviz(o::OpenBayesNetCospan; inputs=CategoricalBayesianNetworks.inputs(o),
-                     outputs=CategoricalBayesianNetworks.outputs(o), kw...)
-    return to_graphviz(apex(o); inputs=inputs, outputs=outputs, kw...)
+function to_graphviz(
+        o::OpenBayesNetCospan; inputs = CategoricalBayesianNetworks.inputs(o),
+        outputs = CategoricalBayesianNetworks.outputs(o), kw...
+    )
+    return to_graphviz(apex(o); inputs = inputs, outputs = outputs, kw...)
 end
 
 """
@@ -30,8 +32,12 @@ All of Catlab's keyword arguments are accepted. The result is a
 `Catlab.Graphics.Graphviz.Graph`, not the `BayesianNetworks.Graphviz.Graph` the network
 methods return; both `show` as SVG.
 """
-function to_graphviz(d::BayesWiringDiagram; orientation::LayoutOrientation=LeftToRight,
-                     labels::Bool=true, kw...)
-    return Catlab.Graphics.to_graphviz(d; orientation=orientation, labels=labels,
-                                       kw...)
+function to_graphviz(
+        d::BayesWiringDiagram; orientation::LayoutOrientation = LeftToRight,
+        labels::Bool = true, kw...
+    )
+    return Catlab.Graphics.to_graphviz(
+        d; orientation = orientation, labels = labels,
+        kw...
+    )
 end

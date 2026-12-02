@@ -78,8 +78,10 @@ The type of the diagrams built by [`to_wiring_diagram`](@ref):
 `WiringDiagram{ThMarkovCategory.Meta.T, VariablePort, Nothing, MechanismBox}` (the
 theory parameter is the Catlab tag of `ThMarkovCategory`). Wires carry no value.
 """
-const BayesWiringDiagram = WiringDiagram{ThMarkovCategory.Meta.T,VariablePort,Nothing,
-                                         MechanismBox}
+const BayesWiringDiagram = WiringDiagram{
+    ThMarkovCategory.Meta.T, VariablePort, Nothing,
+    MechanismBox,
+}
 
 # Catlab's `copy` for wiring diagrams goes through the untyped constructor and drops the
 # type parameters, which then breaks every non-mutating operation on a typed diagram.
@@ -92,22 +94,30 @@ Base.copy(d::BayesWiringDiagram) = BayesWiringDiagram(copy(d.diagram), d.value)
 # rules 1 to 3 of `_check_interface_rules!` (rules 4 and 5 are about the apex and the
 # legs, which a diagram does not have), with repeated inputs reported by their apex id.
 function _check_wiring_interface(bn::AbstractBayesNet, in_ids::AbstractVector{Int})
-    errs = _check_interface_rules!(Exception[], bn, in_ids,
-                                   dup -> (variable_name.(Ref(bn), in_ids[dup]),
-                                           in_ids[dup]))
+    errs = _check_interface_rules!(
+        Exception[], bn, in_ids,
+        dup -> (
+            variable_name.(Ref(bn), in_ids[dup]),
+            in_ids[dup],
+        )
+    )
     isempty(errs) || throw(first(errs))
     return nothing
 end
 
-function _wiring_diagram(bn::AbstractBayesNet, in_ids::AbstractVector{Int},
-                         out_ids::AbstractVector{Int})
+function _wiring_diagram(
+        bn::AbstractBayesNet, in_ids::AbstractVector{Int},
+        out_ids::AbstractVector{Int}
+    )
     _check_wiring_interface(bn, in_ids)
     # Every variable has a port, which carries its `space_ref`, and every mechanism a box,
     # which carries its `kernel_ref`: an unset one is reported before anything is built.
-    _require_attributes(bn; types=(:Ref,))
-    d = BayesWiringDiagram([VariablePort(bn, v) for v in in_ids],
-                           [VariablePort(bn, v) for v in out_ids])
-    source = Dict{Int,Port}()
+    _require_attributes(bn; types = (:Ref,))
+    d = BayesWiringDiagram(
+        [VariablePort(bn, v) for v in in_ids],
+        [VariablePort(bn, v) for v in out_ids]
+    )
+    source = Dict{Int, Port}()
     for (i, v) in enumerate(in_ids)
         source[v] = Port(input_id(d), OutputPort, i)
     end
@@ -115,9 +125,13 @@ function _wiring_diagram(bn::AbstractBayesNet, in_ids::AbstractVector{Int},
         mech = mechanism_of(bn, v)
         mech === nothing && continue
         ps = inputs(bn, mech)
-        b = add_box!(d,
-                     Box(MechanismBox(mechanism_name(bn, mech), kernel_ref(bn, mech)),
-                         [VariablePort(bn, p) for p in ps], [VariablePort(bn, v)]))
+        b = add_box!(
+            d,
+            Box(
+                MechanismBox(mechanism_name(bn, mech), kernel_ref(bn, mech)),
+                [VariablePort(bn, p) for p in ps], [VariablePort(bn, v)]
+            )
+        )
         source[v] = Port(b, OutputPort, 1)
         for (i, p) in enumerate(ps)
             add_wire!(d, source[p] => Port(b, InputPort, i))
@@ -163,20 +177,22 @@ julia> box(d, 5)
 Box(Vegetation_mechanism, [SoilMoisture{low,medium,high},GrazingPressure{low,high}], [Vegetation{sparse,moderate,dense}])
 ```
 """
-function to_wiring_diagram(bn::AbstractBayesNet;
-                           inputs::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           outputs::Union{Nothing,AbstractVector{Symbol}}=nothing)
-    validate(bn; unique_names=true)
+function to_wiring_diagram(
+        bn::AbstractBayesNet;
+        inputs::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        outputs::Union{Nothing, AbstractVector{Symbol}} = nothing
+    )
+    validate(bn; unique_names = true)
     in_ids = inputs === nothing ? exogenous(bn) : Int[variable_id(bn, x) for x in inputs]
     out_ids = outputs === nothing ? filter(v -> !(v in in_ids), topological_order(bn)) :
-              Int[variable_id(bn, x) for x in outputs]
+        Int[variable_id(bn, x) for x in outputs]
     return _wiring_diagram(bn, in_ids, out_ids)
 end
 
 to_wiring_diagram(m::BayesModel; kw...) = to_wiring_diagram(syntax(m); kw...)
 
 function to_wiring_diagram(o::OpenBayesNetCospan)
-    validate(o; unique_names=true)
+    validate(o; unique_names = true)
     return _wiring_diagram(apex(o), input_variables(o), output_variables(o))
 end
 
@@ -185,9 +201,13 @@ end
 
 function _port_variable(bn::BayesNet, p, where_::Int, port::Int)
     p isa VariablePort ||
-        throw(WiringDiagramError(:port_value, where_, port,
-                                 "port carries $(repr(p)); a VariablePort is required"))
-    return add_variable!(bn, p.name; states=p.states, space_ref=p.space_ref)
+        throw(
+        WiringDiagramError(
+            :port_value, where_, port,
+            "port carries $(repr(p)); a VariablePort is required"
+        )
+    )
+    return add_variable!(bn, p.name; states = p.states, space_ref = p.space_ref)
 end
 
 """
@@ -206,22 +226,34 @@ unique names, and returned together with the names of the interface variables, s
 """
 function from_wiring_diagram(d::WiringDiagram)
     bn = BayesNet()
-    source = Dict{Port,Int}()
+    source = Dict{Port, Int}()
     for (i, p) in enumerate(input_ports(d))
         source[Port(input_id(d), OutputPort, i)] = _port_variable(bn, p, input_id(d), i)
     end
     for b in box_ids(d)
         bx = box(d, b)
         bx isa Box ||
-            throw(WiringDiagramError(:box, b, 0,
-                                     "box is a $(nameof(typeof(bx))); only atomic boxes are supported"))
+            throw(
+            WiringDiagramError(
+                :box, b, 0,
+                "box is a $(nameof(typeof(bx))); only atomic boxes are supported"
+            )
+        )
         bx.value isa MechanismBox ||
-            throw(WiringDiagramError(:box_value, b, 0,
-                                     "box carries $(repr(bx.value)); a MechanismBox is required"))
+            throw(
+            WiringDiagramError(
+                :box_value, b, 0,
+                "box carries $(repr(bx.value)); a MechanismBox is required"
+            )
+        )
         outs = output_ports(bx)
         length(outs) == 1 ||
-            throw(WiringDiagramError(:outputs, b, length(outs),
-                                     "box $(bx.value.name) has $(length(outs)) output ports; exactly one is required"))
+            throw(
+            WiringDiagramError(
+                :outputs, b, length(outs),
+                "box $(bx.value.name) has $(length(outs)) output ports; exactly one is required"
+            )
+        )
         source[Port(b, OutputPort, 1)] = _port_variable(bn, only(outs), b, 1)
     end
     for b in box_ids(d)
@@ -231,31 +263,51 @@ function from_wiring_diagram(d::WiringDiagram)
             v = _wired_source(d, bn, source, Port(b, InputPort, i), p)
             push!(ps, v)
         end
-        add_mechanism!(bn, source[Port(b, OutputPort, 1)]; inputs=ps, name=bx.value.name,
-                       kernel_ref=bx.value.kernel_ref)
+        add_mechanism!(
+            bn, source[Port(b, OutputPort, 1)]; inputs = ps, name = bx.value.name,
+            kernel_ref = bx.value.kernel_ref
+        )
     end
-    ins = Symbol[variable_name(bn, source[Port(input_id(d), OutputPort, i)])
-                 for i in eachindex(input_ports(d))]
-    outs = Symbol[variable_name(bn,
-                                _wired_source(d, bn, source,
-                                              Port(output_id(d), InputPort, j),
-                                              p))
-                  for (j, p) in enumerate(output_ports(d))]
-    validate(bn; unique_names=true)
+    ins = Symbol[
+        variable_name(bn, source[Port(input_id(d), OutputPort, i)])
+            for i in eachindex(input_ports(d))
+    ]
+    outs = Symbol[
+        variable_name(
+            bn,
+            _wired_source(
+                d, bn, source,
+                Port(output_id(d), InputPort, j),
+                p
+            )
+        )
+            for (j, p) in enumerate(output_ports(d))
+    ]
+    validate(bn; unique_names = true)
     return bn, ins, outs
 end
 
 # The variable wired into `target`, checked against the port value `p`.
-function _wired_source(d::WiringDiagram, bn::BayesNet, source::Dict{Port,Int}, target::Port,
-                       p)
+function _wired_source(
+        d::WiringDiagram, bn::BayesNet, source::Dict{Port, Int}, target::Port,
+        p
+    )
     ws = in_wires(d, target)
     length(ws) == 1 ||
-        throw(WiringDiagramError(:wires, target.box, target.port,
-                                 "port receives $(length(ws)) wires; exactly one is required"))
+        throw(
+        WiringDiagramError(
+            :wires, target.box, target.port,
+            "port receives $(length(ws)) wires; exactly one is required"
+        )
+    )
     v = source[only(ws).source]
     (p isa VariablePort && p == VariablePort(bn, v)) ||
-        throw(WiringDiagramError(:port_mismatch, target.box, target.port,
-                                 "port name, states or space reference disagree with variable $(variable_name(bn, v))"))
+        throw(
+        WiringDiagramError(
+            :port_mismatch, target.box, target.port,
+            "port name, states or space reference disagree with variable $(variable_name(bn, v))"
+        )
+    )
     return v
 end
 
@@ -265,13 +317,19 @@ end
 # The same diagram with `Symbol` port and box values in an untyped (`Any`) diagram,
 # which is what Catlab's expression algorithms can copy and rewrite.
 function _symbolic(d::BayesWiringDiagram)
-    u = WiringDiagram{ThMarkovCategory.Meta.T}(Any[p.name for p in input_ports(d)],
-                                               Any[p.name for p in output_ports(d)])
+    u = WiringDiagram{ThMarkovCategory.Meta.T}(
+        Any[p.name for p in input_ports(d)],
+        Any[p.name for p in output_ports(d)]
+    )
     for b in box_ids(d)
         bx = box(d, b)
-        add_box!(u,
-                 Box(bx.value.name, Symbol[p.name for p in input_ports(bx)],
-                     Symbol[p.name for p in output_ports(bx)]))
+        add_box!(
+            u,
+            Box(
+                bx.value.name, Symbol[p.name for p in input_ports(bx)],
+                Symbol[p.name for p in output_ports(bx)]
+            )
+        )
     end
     for w in wires(d)
         add_wire!(u, w.source => w.target)
@@ -282,22 +340,22 @@ end
 # Box ids in an order where every wire runs forward.
 function _box_order(d::WiringDiagram)
     ids = box_ids(d)
-    indeg = Dict{Int,Int}(b => 0 for b in ids)
-    succ = Dict{Int,Vector{Int}}(b => Int[] for b in ids)
+    indeg = Dict{Int, Int}(b => 0 for b in ids)
+    succ = Dict{Int, Vector{Int}}(b => Int[] for b in ids)
     for w in wires(d)
         s, t = w.source.box, w.target.box
         (haskey(indeg, s) && haskey(indeg, t)) || continue
         indeg[t] += 1
         push!(succ[s], t)
     end
-    ready = sort!([b for b in ids if indeg[b] == 0]; rev=true)
+    ready = sort!([b for b in ids if indeg[b] == 0]; rev = true)
     order = Int[]
     while !isempty(ready)
         b = pop!(ready)
         push!(order, b)
         for t in succ[b]
             indeg[t] -= 1
-            indeg[t] == 0 && (push!(ready, t); sort!(ready; rev=true))
+            indeg[t] == 0 && (push!(ready, t); sort!(ready; rev = true))
         end
     end
     length(order) == length(ids) ||
@@ -319,8 +377,10 @@ end
 _layer(parts) = foldl(otimes, parts)
 
 # Adjacent braids moving the wire at `pos` to position `to > pos`; `wires` is updated.
-function _bubble!(steps, wires::Vector{Symbol}, obj, pos::Int, to::Int,
-                  syntax::Module=FreeMarkovCategory)
+function _bubble!(
+        steps, wires::Vector{Symbol}, obj, pos::Int, to::Int,
+        syntax::Module = FreeMarkovCategory
+    )
     while pos < to
         parts = Any[]
         pre, suf = wires[1:(pos - 1)], wires[(pos + 2):end]
@@ -346,9 +406,9 @@ them), and a final layer copies, discards and permutes the wires into the order 
 outer output ports. Works for every diagram of the round-trip subset, including boxes
 whose outputs are all discarded. Evaluate with `evaluate(expr, free_generators(m))`.
 """
-function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCategory)
+function wiring_expression(d::BayesWiringDiagram; syntax::Module = FreeMarkovCategory)
     from_wiring_diagram(d)
-    obj = Dict{Symbol,Any}()
+    obj = Dict{Symbol, Any}()
     for p in input_ports(d)
         obj[p.name] = Ob(syntax, p.name)
     end
@@ -361,8 +421,10 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
     length(unique(wires_)) == length(wires_) ||
         throw(WiringDiagramError(:inputs, input_id(d), 0, "input ports repeat a variable"))
     # The variable each producing port carries.
-    produced = Dict{Port,Symbol}(Port(input_id(d), OutputPort, i) => p.name
-                                 for (i, p) in enumerate(input_ports(d)))
+    produced = Dict{Port, Symbol}(
+        Port(input_id(d), OutputPort, i) => p.name
+            for (i, p) in enumerate(input_ports(d))
+    )
     for b in box_ids(d)
         produced[Port(b, OutputPort, 1)] = only(output_ports(box(d, b))).name
     end
@@ -374,8 +436,12 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         for i in eachindex(input_ports(bx))
             ws = in_wires(d, Port(b, InputPort, i))
             length(ws) == 1 ||
-                throw(WiringDiagramError(:wires, b, i,
-                                         "port receives $(length(ws)) wires; exactly one is required"))
+                throw(
+                WiringDiagramError(
+                    :wires, b, i,
+                    "port receives $(length(ws)) wires; exactly one is required"
+                )
+            )
             push!(ps, produced[only(ws).source])
         end
         t = produced[Port(b, OutputPort, 1)]
@@ -406,14 +472,18 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         end
         # 3. apply the mechanism to the last |ps| wires
         keep = wires_[1:(end - length(ps))]
-        push!(steps,
-              isempty(keep) ? κ :
-              otimes(id(_free_tensor([obj[w] for w in keep], syntax)), κ))
+        push!(
+            steps,
+            isempty(keep) ? κ :
+                otimes(id(_free_tensor([obj[w] for w in keep], syntax)), κ)
+        )
         wires_ = vcat(keep, [t])
     end
     # 4. copy, discard and permute into output order
-    outs = Symbol[produced[only(in_wires(d, Port(output_id(d), InputPort, j))).source]
-                  for j in eachindex(output_ports(d))]
+    outs = Symbol[
+        produced[only(in_wires(d, Port(output_id(d), InputPort, j))).source]
+            for j in eachindex(output_ports(d))
+    ]
     if !isempty(wires_)
         layer = Any[]
         newwires = Symbol[]
@@ -435,7 +505,15 @@ function wiring_expression(d::BayesWiringDiagram; syntax::Module=FreeMarkovCateg
         wires_ = newwires
         # bubble sort into the order of `outs`
         for j in eachindex(outs)
-            pos = findfirst(==(outs[j]), view(wires_, j:length(wires_))) + j - 1
+            rel = findfirst(==(outs[j]), view(wires_, j:length(wires_)))
+            rel === nothing &&
+                throw(
+                WiringDiagramError(
+                    :outputs, output_id(d), j,
+                    "output wire $(outs[j]) missing during output ordering"
+                )
+            )
+            pos = rel + j - 1
             while pos > j
                 _bubble!(steps, wires_, obj, pos - 1, pos, syntax)
                 pos -= 1
@@ -467,6 +545,6 @@ evaluate, with [`free_generators`](@ref), to the kernel of the network:
 `interpret` for an open network.
 """
 function to_hom_expr(syntax::Module, d::BayesWiringDiagram)
-    _all_boxes_reach_outputs(d) || return wiring_expression(d; syntax=syntax)
+    _all_boxes_reach_outputs(d) || return wiring_expression(d; syntax = syntax)
     return to_hom_expr(syntax, _symbolic(d))
 end

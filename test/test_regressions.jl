@@ -26,29 +26,37 @@ end
     p = VariablePort(:X, [:no, :yes], ref)
     @test p != VariablePort(:X, [:no, :yes])
     @test hash(p) == hash(VariablePort(:X, [:no, :yes], ref))
-    bn = bayesnet(:X => [:no, :yes], :Y => [:low, :high];
-                  mechanisms=[:Y => :X], space_refs=Dict(:X => ref))
+    bn = bayesnet(
+        :X => [:no, :yes], :Y => [:low, :high];
+        mechanisms = [:Y => :X], space_refs = Dict(:X => ref)
+    )
     wd = to_wiring_diagram(bn)
     back = first(from_wiring_diagram(wd))
     @test space_ref(back, :X) == ref
     @test is_isomorphic(bn, back)
     @test copy(wd) == wd
-    open_bn = bayesnet(:X => [:no, :yes]; closed=false, space_refs=Dict(:X => ref))
-    copied = to_wiring_diagram(Open(open_bn; inputs=[:X], outputs=[:X, :X]))
+    open_bn = bayesnet(:X => [:no, :yes]; closed = false, space_refs = Dict(:X => ref))
+    copied = to_wiring_diagram(Open(open_bn; inputs = [:X], outputs = [:X, :X]))
     rebuilt, ins, outs = from_wiring_diagram(copied)
     @test space_ref(rebuilt, :X) == ref
     @test ins == [:X] && outs == [:X, :X]
     mismatch = BayesWiringDiagram([p], [VariablePort(:X, [:no, :yes], NamedRef("other"))])
-    add_wire!(mismatch,
-              Port(input_id(mismatch), OutputPort, 1) => Port(output_id(mismatch),
-                                                              InputPort, 1))
+    add_wire!(
+        mismatch,
+        Port(input_id(mismatch), OutputPort, 1) => Port(
+            output_id(mismatch),
+            InputPort, 1
+        )
+    )
     @test_throws WiringDiagramError from_wiring_diagram(mismatch)
     @test_throws WiringDiagramError wiring_expression(mismatch)
 end
 
 @testset "free expressions copy each repeated parent occurrence" begin
-    bn = bayesnet(:A => [:a0, :a1], :B => [:b0, :b1], :Y => [:y0, :y1];
-                  mechanisms=[:Y => (:B, :A, :B)])
+    bn = bayesnet(
+        :A => [:a0, :a1], :B => [:b0, :b1], :Y => [:y0, :y1];
+        mechanisms = [:Y => (:B, :A, :B)]
+    )
     table = zeros(2, 2, 2, 2)
     for b1 in 1:2, a in 1:2, b2 in 1:2
         p = 0.1b1 + 0.2a + 0.05b2

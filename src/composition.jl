@@ -12,8 +12,10 @@ and `input_position` attributes.
 
 # The first difference between variable `i` of `a` and variable `j` of `b`, as a
 # `(what, left, right)` triple, or `nothing`.
-function _variable_difference(a::AbstractVariableSpace, i::Integer,
-                              b::AbstractVariableSpace, j::Integer; names::Bool=true)
+function _variable_difference(
+        a::AbstractVariableSpace, i::Integer,
+        b::AbstractVariableSpace, j::Integer; names::Bool = true
+    )
     na, nb = variable_name(a, i), variable_name(b, j)
     names && na != nb && return (:variable_name, na, nb)
     sa, sb = _state_table(a, i), _state_table(b, j)
@@ -66,12 +68,14 @@ _acsets(acs::ACSet) = (acs,)
 _acsets(a::OpenBayesNetOb) = (a.ob,)
 _acsets(f::ACSetTransformation) = (dom(f), codom(f))
 _acsets(o::StructuredMulticospan) = (apex(o), feet(o)..., map(dom, legs(o))...)
-_acsets(xs::Union{Tuple,AbstractVector}) = Iterators.flatten(map(_acsets, xs))
+_acsets(xs::Union{Tuple, AbstractVector}) = Iterators.flatten(map(_acsets, xs))
 _acsets(_) = ()
 
 function _ref_slots(acs::ACSet)
-    return ((attr, p) for (attr, ob, T) in attrs(acset_schema(acs))
-            if T === :Ref for p in parts(acs, ob))
+    return (
+        (attr, p) for (attr, ob, T) in attrs(acset_schema(acs))
+            if T === :Ref for p in parts(acs, ob)
+    )
 end
 
 function _has_unset_ref(acs::ACSet)
@@ -108,23 +112,27 @@ end
 
 # Pushout of two embeddings of the variable space on `ids_a` of `a` (with `ids_b` the
 # matching variables of `b`, whose states must agree position by position).
-function _pushout_along_maps(a::BayesNet, ids_a::AbstractVector{<:Integer}, b::BayesNet,
-                             ids_b::AbstractVector{<:Integer})
+function _pushout_along_maps(
+        a::BayesNet, ids_a::AbstractVector{<:Integer}, b::BayesNet,
+        ids_b::AbstractVector{<:Integer}
+    )
     S, va, sa = _foot(a, ids_a)
     _, vb, sb = _foot(b, ids_b)
     length(sa) == length(sb) ||
         throw(InterfaceMismatchError(:states, 0, sa, sb, "pushout: state counts differ"))
     LS = BayesNet()
     copy_parts!(LS, S)
-    fa = ACSetTransformation((Variable=va, State=sa), LS, a)
-    fb = ACSetTransformation((Variable=vb, State=sb), LS, b)
+    fa = ACSetTransformation((Variable = va, State = sa), LS, a)
+    fb = ACSetTransformation((Variable = vb, State = sb), LS, b)
     po = pushout[infer_acset_cat(a)](fa, fb)
     ia, ib = legs(po)
     return apex(po), ia, ib
 end
 
-function _pushout_along(a::BayesNet, ids_a::AbstractVector{<:Integer}, b::BayesNet,
-                        ids_b::AbstractVector{<:Integer})
+function _pushout_along(
+        a::BayesNet, ids_a::AbstractVector{<:Integer}, b::BayesNet,
+        ids_b::AbstractVector{<:Integer}
+    )
     P, ia, ib = _pushout_along_maps(a, ids_a, b, ids_b)
     return P, _variable_component(ia), _variable_component(ib)
 end
@@ -132,14 +140,14 @@ end
 # Name freshness is a convenience-wrapper policy, not a composability condition.
 function _unique_named(bn::AbstractBayesNet)
     return allunique(variable_names(bn)) &&
-           allunique(mechanism_names(bn))
+        allunique(mechanism_names(bn))
 end
 
 # Validate a composite of `A` and `B`, demanding unique names when both pieces had them
 # (SPEC section 11 item 12): silently returning a network with two variables of one name
 # would only surface much later, in a name-based lookup.
 function _validate_composite(o::OpenBayesNetCospan, pieces::AbstractBayesNet...)
-    return validate(o; unique_names=all(_unique_named, pieces))
+    return validate(o; unique_names = all(_unique_named, pieces))
 end
 
 # Sequential composition
@@ -197,20 +205,22 @@ function compose_structural(A::OpenBayesNetCospan, B::OpenBayesNetCospan)
 end
 
 function _compose_structural_with_maps(A::OpenBayesNetCospan, B::OpenBayesNetCospan)
-    validate(A; unique_names=false)
-    validate(B; unique_names=false)
+    validate(A; unique_names = false)
+    validate(B; unique_names = false)
     d = _interface_difference(output_space(A), input_space(B))
     d === nothing ||
         throw(InterfaceMismatchError(d..., "compose: outputs(A) vs inputs(B)"))
     C, ia, ib = _with_unset_refs_held(A, B) do A, B
         # A single position-ordered middle foot avoids imposing raw State-ID equality.
-        P, ia, ib = _pushout_along_maps(apex(A), output_variables(A),
-                                        apex(B), input_variables(B))
+        P, ia, ib = _pushout_along_maps(
+            apex(A), output_variables(A),
+            apex(B), input_variables(B)
+        )
         cat = infer_acset_cat(P)
         cospan = Cospan(P, compose[cat](left_leg(A), ia), compose[cat](right_leg(B), ib))
         return force(OpenBayesNetCospan(cospan, dom(A), codom(B))), ia, ib
     end
-    validate(C; unique_names=false)
+    validate(C; unique_names = false)
     return C, ia, ib
 end
 
@@ -255,8 +265,10 @@ julia> inputs(C), outputs(C), sort(variable_names(apex(C)))
 (Symbol[], [:Vegetation], [:Climate, :SoilMoisture, :Vegetation])
 ```
 """
-function glue(A::OpenBayesNetCospan, B::OpenBayesNetCospan;
-              along::AbstractVector{<:Pair{Symbol,Symbol}})
+function glue(
+        A::OpenBayesNetCospan, B::OpenBayesNetCospan;
+        along::AbstractVector{<:Pair{Symbol, Symbol}}
+    )
     # The operands are not validated, but the comparison below reads the glued feet and
     # the pushout every attribute of the apexes.
     foreach(_require_attributes, (apex(A), apex(B), output_space(A), input_space(B)))
@@ -265,22 +277,40 @@ function glue(A::OpenBayesNetCospan, B::OpenBayesNetCospan;
     for (k, (a, b)) in enumerate(along)
         i = findall(==(a), outA)
         isempty(i) &&
-            throw(InterfaceMismatchError(:missing_output, k, a, nothing,
-                                         "glue: $a is not an output of A"))
+            throw(
+            InterfaceMismatchError(
+                :missing_output, k, a, nothing,
+                "glue: $a is not an output of A"
+            )
+        )
         length(i) > 1 && throw(DuplicateNameError(:Variable, a, i))
         j = findall(==(b), inB)
         isempty(j) &&
-            throw(InterfaceMismatchError(:missing_input, k, nothing, b,
-                                         "glue: $b is not an input of B"))
+            throw(
+            InterfaceMismatchError(
+                :missing_input, k, nothing, b,
+                "glue: $b is not an input of B"
+            )
+        )
         length(j) > 1 && throw(DuplicateNameError(:Variable, b, j))
         only(i) in ia &&
-            throw(InterfaceMismatchError(:duplicate, k, a, b,
-                                         "glue: output $a of A is glued more than once"))
+            throw(
+            InterfaceMismatchError(
+                :duplicate, k, a, b,
+                "glue: output $a of A is glued more than once"
+            )
+        )
         only(j) in ib &&
-            throw(InterfaceMismatchError(:duplicate, k, a, b,
-                                         "glue: input $b of B is glued more than once"))
-        d = _variable_difference(output_space(A), only(i), input_space(B), only(j);
-                                 names=false)
+            throw(
+            InterfaceMismatchError(
+                :duplicate, k, a, b,
+                "glue: input $b of B is glued more than once"
+            )
+        )
+        d = _variable_difference(
+            output_space(A), only(i), input_space(B), only(j);
+            names = false
+        )
         d === nothing ||
             throw(InterfaceMismatchError(d[1], k, d[2], d[3], "glue: along[$k] = $a => $b"))
         push!(ia, only(i))
@@ -301,8 +331,12 @@ function glue(A::OpenBayesNetCospan, B::OpenBayesNetCospan;
         for ((a, b), j) in zip(along, ib)
             a == b && continue
             count(==(a), renamed) == 1 ||
-                throw(NameClashError(:Variable, a, b,
-                                     "glue: along $a => $b"))
+                throw(
+                NameClashError(
+                    :Variable, a, b,
+                    "glue: along $a => $b"
+                )
+            )
         end
         apB = deepcopy(apB)
         for (v, name) in zip(parts(apB, :Variable), renamed)
@@ -345,7 +379,7 @@ end
 # abstract one reaches Catlab's.
 function otimes(a::OpenBayesNetOb{VariableSpace}, b::OpenBayesNetOb{VariableSpace})
     return _with_unset_refs_held(a, b) do a, b
-        return invoke(otimes, Tuple{OpenBayesNetOb,OpenBayesNetOb}, a, b)
+        return invoke(otimes, Tuple{OpenBayesNetOb, OpenBayesNetOb}, a, b)
     end
 end
 
@@ -353,30 +387,38 @@ end
 # it needs the same placeholder guard for unset references.
 function braid(a::OpenBayesNetOb{VariableSpace}, b::OpenBayesNetOb{VariableSpace})
     return _with_unset_refs_held(a, b) do a, b
-        return invoke(braid, Tuple{OpenBayesNetOb,OpenBayesNetOb}, a, b)
+        return invoke(braid, Tuple{OpenBayesNetOb, OpenBayesNetOb}, a, b)
     end
 end
 
 function _otimes_with_maps(A::OpenBayesNetCospan, B::OpenBayesNetCospan)
-    validate(A; unique_names=false)
-    validate(B; unique_names=false)
+    validate(A; unique_names = false)
+    validate(B; unique_names = false)
     C, ia, ib = _with_unset_refs_held(A, B) do A, B
         cat = infer_acset_cat(apex(A))
         cp = coproduct[cat](apex(A), apex(B))
         ia, ib = legs(cp)
         input_sum = coproduct[cat](dom(left_leg(A)), dom(left_leg(B)))
         output_sum = coproduct[cat](dom(right_leg(A)), dom(right_leg(B)))
-        input_leg = copair[cat](input_sum,
-                                compose[cat](left_leg(A), ia),
-                                compose[cat](left_leg(B), ib))
-        output_leg = copair[cat](output_sum,
-                                 compose[cat](right_leg(A), ia),
-                                 compose[cat](right_leg(B), ib))
-        C = force(OpenBayesNetCospan(Cospan(apex(cp), input_leg, output_leg),
-                                     otimes(dom(A), dom(B)), otimes(codom(A), codom(B))))
+        input_leg = copair[cat](
+            input_sum,
+            compose[cat](left_leg(A), ia),
+            compose[cat](left_leg(B), ib)
+        )
+        output_leg = copair[cat](
+            output_sum,
+            compose[cat](right_leg(A), ia),
+            compose[cat](right_leg(B), ib)
+        )
+        C = force(
+            OpenBayesNetCospan(
+                Cospan(apex(cp), input_leg, output_leg),
+                otimes(dom(A), dom(B)), otimes(codom(A), codom(B))
+            )
+        )
         return C, ia, ib
     end
-    validate(C; unique_names=false)
+    validate(C; unique_names = false)
     return C, ia, ib
 end
 
@@ -457,30 +499,40 @@ julia> outputs(C), sort(variable_names(apex(C)))
 ([:Vegetation], [:Climate, :SoilMoisture, :Vegetation])
 ```
 """
-function oapply(uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNet};
-                validate::Bool=true)
+function oapply(
+        uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNet};
+        validate::Bool = true
+    )
     nboxes(uwd) == length(nets) ||
         throw(ArgumentError("oapply: the diagram has $(nboxes(uwd)) boxes but $(length(nets)) networks were given"))
     # Even with `validate = false` the colimit reads every attribute of the apexes; the
     # feet are rebuilt from them.
     foreach(n -> _require_attributes(apex(n)), nets)
     unbundled = map(_unbundle, nets)
-    junction_feet = Dict{Int,VariableSpace}()
-    junction_has_in = Dict{Int,Bool}()
-    junction_has_out = Dict{Int,Bool}()
+    junction_feet = Dict{Int, VariableSpace}()
+    junction_has_in = Dict{Int, Bool}()
+    junction_has_out = Dict{Int, Bool}()
     for (b, net, m) in zip(boxes(uwd), nets, unbundled)
         ps = ports(uwd, b)
         length(ps) == length(feet(m)) ||
-            throw(InterfaceMismatchError(:length, b, length(feet(m)), length(ps),
-                                         "oapply: interface variables of network $b vs ports of box $b"))
+            throw(
+            InterfaceMismatchError(
+                :length, b, length(feet(m)), length(ps),
+                "oapply: interface variables of network $b vs ports of box $b"
+            )
+        )
         n_in = length(input_variables(net))
         for (idx, (p, f)) in enumerate(zip(ps, feet(m)))
             j = junction(uwd, p)
             if haskey(junction_feet, j)
                 d = _interface_difference(junction_feet[j], f)
                 d === nothing ||
-                    throw(InterfaceMismatchError(d[1], j, d[3], d[4],
-                                                 "oapply: junction $j (box $b, port $p)"))
+                    throw(
+                    InterfaceMismatchError(
+                        d[1], j, d[3], d[4],
+                        "oapply: junction $j (box $b, port $p)"
+                    )
+                )
             else
                 junction_feet[j] = f
                 junction_has_in[j] = false
@@ -495,11 +547,15 @@ function oapply(uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNe
     end
     outer_junctions = Int[]
     for p in parts(uwd, :OuterPort)
-        j = junction(uwd, p; outer=true)
+        j = junction(uwd, p; outer = true)
         haskey(junction_feet, j) ||
-            throw(InterfaceMismatchError(:missing_junction, j, _junction_name(uwd, j),
-                                         nothing,
-                                         "oapply: outer port $p is wired to junction $j$(_junction_suffix(uwd, j)), which no box touches"))
+            throw(
+            InterfaceMismatchError(
+                :missing_junction, j, _junction_name(uwd, j),
+                nothing,
+                "oapply: outer port $p is wired to junction $j$(_junction_suffix(uwd, j)), which no box touches"
+            )
+        )
         push!(outer_junctions, j)
     end
     R = _with_unset_refs_held(us -> oapply(uwd, us, nothing), unbundled)
@@ -525,12 +581,16 @@ function oapply(uwd::UndirectedWiringDiagram, nets::AbstractVector{<:OpenBayesNe
     return o
 end
 
-function oapply(uwd::UndirectedWiringDiagram, nets::AbstractDict{Symbol,<:OpenBayesNet};
-                kw...)
+function oapply(
+        uwd::UndirectedWiringDiagram, nets::AbstractDict{Symbol, <:OpenBayesNet};
+        kw...
+    )
     names = Symbol.(subpart(uwd, :name))
-    ordered = OpenBayesNet[haskey(nets, n) ? nets[n] :
-                           throw(ArgumentError("oapply: no network for box :$n"))
-                           for n in names]
+    ordered = OpenBayesNet[
+        haskey(nets, n) ? nets[n] :
+            throw(ArgumentError("oapply: no network for box :$n"))
+            for n in names
+    ]
     return oapply(uwd, ordered; kw...)
 end
 
@@ -574,7 +634,7 @@ On a `BayesModel` the rewrite is recorded as a `:substitute` event whose
 hidden variables of `N` receive spaces, and kernels for the new mechanisms are bound
 afterwards with `bind_kernel`.
 """
-function substitute(bn::BayesNet, sub::Pair{Symbol,<:OpenBayesNet})
+function substitute(bn::BayesNet, sub::Pair{Symbol, <:OpenBayesNet})
     mech, N = sub
     _two_feet(N)
     validate(N)
@@ -593,11 +653,15 @@ function substitute(bn::BayesNet, sub::Pair{Symbol,<:OpenBayesNet})
     cascading_rem_part!(bn2, :Mechanism, m)
     _check_substitution_names(bn2, N)
     P, _, _ = _with_unset_refs_held(bn2, apex(N)) do a, b
-        return _pushout_along(a, vcat(ps, t), b,
-                              vcat(input_variables(N), output_variables(N)))
+        return _pushout_along(
+            a, vcat(ps, t), b,
+            vcat(input_variables(N), output_variables(N))
+        )
     end
-    validate(P; closed=closed,
-             unique_names=_unique_named(bn2) && _unique_named(apex(N)))
+    validate(
+        P; closed = closed,
+        unique_names = _unique_named(bn2) && _unique_named(apex(N))
+    )
     return P
 end
 
@@ -613,31 +677,45 @@ function _check_substitution_names(bn::AbstractBayesNet, N::OpenBayesNetCospan)
         v in iface && continue
         name = variable_name(apN, v)
         name in taken &&
-            throw(NameClashError(:Variable, name, name,
-                                 "substitute: hidden variable of the replacement"))
+            throw(
+            NameClashError(
+                :Variable, name, name,
+                "substitute: hidden variable of the replacement"
+            )
+        )
     end
     mtaken = Set(mechanism_names(bn))
     for m in mechanisms(apN)
         name = mechanism_name(apN, m)
         name in mtaken &&
-            throw(NameClashError(:Mechanism, name, name,
-                                 "substitute: mechanism of the replacement"))
+            throw(
+            NameClashError(
+                :Mechanism, name, name,
+                "substitute: mechanism of the replacement"
+            )
+        )
     end
     return nothing
 end
 
-function substitute(m::BayesModel, sub::Pair{Symbol,<:OpenBayesNet};
-                    note::AbstractString="")
+function substitute(
+        m::BayesModel, sub::Pair{Symbol, <:OpenBayesNet};
+        note::AbstractString = ""
+    )
     mech, N = sub
     bn = syntax(m)
     mid = mechanism_id(bn, mech)
     removed = mechanism_record(bn, mid)
     added_names = join(mechanism_names(apex(N)), ", ")
     text = isempty(note) ? "added mechanisms: $added_names" :
-           "$note (added mechanisms: $added_names)"
-    ev = ModelEvent(:substitute, variable_name(bn, target(bn, mid)), removed, nothing;
-                    note=text)
+        "$note (added mechanisms: $added_names)"
+    ev = ModelEvent(
+        :substitute, variable_name(bn, target(bn, mid)), removed, nothing;
+        note = text
+    )
     syn = substitute(bn, sub)
-    return _with(m; syntax=syn, spaces=_complete_spaces(spaces(m), syn),
-                 history=vcat(history(m), [ev]))
+    return _with(
+        m; syntax = syn, spaces = _complete_spaces(spaces(m), syn),
+        history = vcat(history(m), [ev])
+    )
 end

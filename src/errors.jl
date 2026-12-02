@@ -19,10 +19,12 @@ struct ConflictingKernelError <: BayesNetError
 end
 
 function Base.showerror(io::IO, e::ConflictingKernelError)
-    return print(io,
-                 "ConflictingKernelError: two models bind different kernels to ", e.ref,
-                 ". `bind_kernel` derives a mechanism's default reference from its name, so ",
-                 "independently built networks that name a mechanism alike collide. Give the ",
-                 "mechanisms distinct names before binding their kernels, or set their kernel_ref ",
-                 "explicitly. (`rename_variable` does not rewrite an already-bound reference.)")
+    return print(
+        io,
+        "ConflictingKernelError: two models bind different kernels to ", e.ref,
+        ". `bind_kernel` derives a mechanism's default reference from its name, so ",
+        "independently built networks that name a mechanism alike collide. Give the ",
+        "mechanisms distinct names before binding their kernels, or set their kernel_ref ",
+        "explicitly. (`rename_variable` does not rewrite an already-bound reference.)"
+    )
 end

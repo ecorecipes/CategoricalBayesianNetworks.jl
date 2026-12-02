@@ -10,11 +10,13 @@ catlab_dot_source(g) = sprint(CatlabGraphviz.pprint, g)
     ref = syntax(m)
 
     @testset "open networks" begin
-        B = Open(biotic_bn(); inputs=[:SoilMoisture], outputs=[:Occupancy])
+        B = Open(biotic_bn(); inputs = [:SoilMoisture], outputs = [:Occupancy])
         g = to_graphviz(B)
         @test g isa Graphviz.Graph
-        nodes = Dict(n.name => n.attrs
-                     for n in filter(s -> s isa Graphviz.Node, g.stmts))
+        nodes = Dict(
+            n.name => n.attrs
+                for n in filter(s -> s isa Graphviz.Node, g.stmts)
+        )
         bn = apex(B)
         @test nodes["v$(variable_id(bn, :SoilMoisture))"][:style] == "filled,dashed"
         @test nodes["v$(variable_id(bn, :Occupancy))"][:style] == "filled,bold"
@@ -22,8 +24,10 @@ catlab_dot_source(g) = sprint(CatlabGraphviz.pprint, g)
         # The interface defaults to the network's own.
         A = abiotic_open()
         ga = to_graphviz(A)
-        nodes_a = Dict(n.name => n.attrs
-                       for n in filter(s -> s isa Graphviz.Node, ga.stmts))
+        nodes_a = Dict(
+            n.name => n.attrs
+                for n in filter(s -> s isa Graphviz.Node, ga.stmts)
+        )
         @test nodes_a["v$(variable_id(apex(A), :SoilMoisture))"][:style] == "filled,bold"
     end
 
@@ -35,7 +39,7 @@ catlab_dot_source(g) = sprint(CatlabGraphviz.pprint, g)
         @test occursin("Vegetation_mechanism", src)
         @test occursin("SoilMoisture", src)
         @test g.graph_attrs[:rankdir] == "LR"
-        g2 = to_graphviz(d; orientation=TopToBottom, labels=false)
+        g2 = to_graphviz(d; orientation = TopToBottom, labels = false)
         @test g2.graph_attrs[:rankdir] == "TB"
         @test !occursin("label=\"SoilMoisture\"", catlab_dot_source(g2))
     end

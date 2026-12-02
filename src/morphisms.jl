@@ -20,10 +20,10 @@ function _struct_components(f::ACSetTransformation, obs::Tuple{Vararg{Symbol}})
 end
 
 function _normalize_symbol_pairs(mapping, what::AbstractString)
-    mapping === nothing && return Dict{Symbol,Symbol}()
-    out = Dict{Symbol,Symbol}()
+    mapping === nothing && return Dict{Symbol, Symbol}()
+    out = Dict{Symbol, Symbol}()
     for entry in mapping
-        entry isa Pair{Symbol,Symbol} ||
+        entry isa Pair{Symbol, Symbol} ||
             throw(ArgumentError("$what: entries must be `Symbol => Symbol`, got $(repr(entry))"))
         k, v = entry.first, entry.second
         haskey(out, k) && out[k] != v &&
@@ -33,12 +33,14 @@ function _normalize_symbol_pairs(mapping, what::AbstractString)
     return out
 end
 
-function _normalize_state_map_entry(src_states::Vector{Symbol}, dst_states::Vector{Symbol},
-                                    src_vname::Symbol, dst_vname::Symbol, entry,
-                                    what::AbstractString)
+function _normalize_state_map_entry(
+        src_states::Vector{Symbol}, dst_states::Vector{Symbol},
+        src_vname::Symbol, dst_vname::Symbol, entry,
+        what::AbstractString
+    )
     dst_set = Set(dst_states)
     src_set = Set(src_states)
-    out = Dict{Symbol,Symbol}()
+    out = Dict{Symbol, Symbol}()
     if entry === nothing
         for s in src_states
             s in dst_set ||
@@ -48,7 +50,7 @@ function _normalize_state_map_entry(src_states::Vector{Symbol}, dst_states::Vect
         return out
     elseif entry isa AbstractDict || entry isa AbstractVector
         for pair in entry
-            pair isa Pair{Symbol,Symbol} ||
+            pair isa Pair{Symbol, Symbol} ||
                 throw(ArgumentError("$what: state map for :$src_vname must map Symbol => Symbol, got $(repr(pair))"))
             k, v = pair.first, pair.second
             k in src_set || throw(UnknownStateError(src_vname, k))
@@ -75,10 +77,12 @@ function _normalize_state_map_entry(src_states::Vector{Symbol}, dst_states::Vect
     throw(ArgumentError("$what: unsupported state_maps entry type $(typeof(entry)) for :$src_vname"))
 end
 
-function _normalize_state_maps_input(state_maps, src::AbstractBayesNet,
-                                     what::AbstractString)
-    state_maps === nothing && return Dict{Symbol,Any}()
-    out = Dict{Symbol,Any}()
+function _normalize_state_maps_input(
+        state_maps, src::AbstractBayesNet,
+        what::AbstractString
+    )
+    state_maps === nothing && return Dict{Symbol, Any}()
+    out = Dict{Symbol, Any}()
     for entry in state_maps
         entry isa Pair ||
             throw(ArgumentError("$what: state_maps entries must be `var_name => state_map`, got $(repr(entry))"))
@@ -91,15 +95,19 @@ function _normalize_state_maps_input(state_maps, src::AbstractBayesNet,
     return out
 end
 
-function _match_edge_component(src_edges::Vector{Int}, dst_candidates::Vector{Int},
-                               src_pos_fn, dst_pos_fn, what::AbstractString,
-                               desc::AbstractString)
+function _match_edge_component(
+        src_edges::Vector{Int}, dst_candidates::Vector{Int},
+        src_pos_fn, dst_pos_fn, what::AbstractString,
+        desc::AbstractString
+    )
     isempty(dst_candidates) &&
         throw(ArgumentError("$what: $desc has no matching edge in codomain"))
     length(dst_candidates) == 1 && return fill(only(dst_candidates), length(src_edges))
-    sorted_dst = sort(dst_candidates; by=e -> (dst_pos_fn(e), e))
-    sorted_src = sort(collect(eachindex(src_edges));
-                      by=i -> (src_pos_fn(src_edges[i]), src_edges[i]))
+    sorted_dst = sort(dst_candidates; by = e -> (dst_pos_fn(e), e))
+    sorted_src = sort(
+        collect(eachindex(src_edges));
+        by = i -> (src_pos_fn(src_edges[i]), src_edges[i])
+    )
     out = Vector{Int}(undef, length(src_edges))
     for (rank, idx) in enumerate(sorted_src)
         out[idx] = sorted_dst[min(rank, length(sorted_dst))]
@@ -109,9 +117,11 @@ end
 
 # Build the 4-sort components and symbol maps for a morphism `src -> dst` (shared with
 # `CategoricalInfluenceDiagrams`).
-function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
-                                 variable_map=nothing, state_maps=nothing,
-                                 what::AbstractString="bayesnet_morphism")
+function _build_bn_morphism_maps(
+        src::AbstractBayesNet, dst::AbstractBayesNet;
+        variable_map = nothing, state_maps = nothing,
+        what::AbstractString = "bayesnet_morphism"
+    )
     allunique(variable_names(src)) ||
         throw(ArgumentError("$what: domain network must have unique variable names"))
     allunique(variable_names(dst)) ||
@@ -127,7 +137,7 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
     # 1. Variable
     nV = nparts(src, :Variable)
     v_comp = Vector{Int}(undef, nV)
-    vmap_dict = Dict{Symbol,Symbol}()
+    vmap_dict = Dict{Symbol, Symbol}()
     for v in 1:nV
         vname = variable_name(src, v)
         target_name = if haskey(raw_vmap, vname)
@@ -145,7 +155,7 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
     # 2. State
     nS = nparts(src, :State)
     s_comp = Vector{Int}(undef, nS)
-    smaps_dict = Dict{Symbol,Dict{Symbol,Symbol}}()
+    smaps_dict = Dict{Symbol, Dict{Symbol, Symbol}}()
     for v in 1:nV
         vname = variable_name(src, v)
         w = v_comp[v]
@@ -158,10 +168,12 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
             throw(ArgumentError("$what: domain variable :$vname has duplicate state names"))
         allunique(dst_snames) ||
             throw(ArgumentError("$what: codomain variable :$wname has duplicate state names"))
-        sm = _normalize_state_map_entry(src_snames, dst_snames, vname, wname,
-                                        get(raw_smaps, vname, nothing), what)
+        sm = _normalize_state_map_entry(
+            src_snames, dst_snames, vname, wname,
+            get(raw_smaps, vname, nothing), what
+        )
         smaps_dict[vname] = sm
-        dst_by_name = Dict{Symbol,Int}(subpart(dst, t, :state_name) => t for t in dst_sids)
+        dst_by_name = Dict{Symbol, Int}(subpart(dst, t, :state_name) => t for t in dst_sids)
         for s in src_sids
             s_comp[s] = dst_by_name[sm[subpart(src, s, :state_name)]]
         end
@@ -190,7 +202,7 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
     # 4. Input
     nI = nparts(src, :Input)
     i_comp = Vector{Int}(undef, nI)
-    grouped_inputs = Dict{Tuple{Int,Int},Vector{Int}}()
+    grouped_inputs = Dict{Tuple{Int, Int}, Vector{Int}}()
     for e in 1:nI
         m = subpart(src, e, :input_mechanism)
         sv = subpart(src, e, :input_variable)
@@ -199,13 +211,17 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
     for ((m, sv), es) in grouped_inputs
         tm = m_comp[m]
         tsv = v_comp[sv]
-        cands = Int[e2
-                    for e2 in incident(dst, tm, :input_mechanism)
-                    if subpart(dst, e2, :input_variable) == tsv]
+        cands = Int[
+            e2
+                for e2 in incident(dst, tm, :input_mechanism)
+                if subpart(dst, e2, :input_variable) == tsv
+        ]
         desc = "input edge :$(variable_name(src, sv)) -> :$(variable_name(src, target(src, m))) " *
-               "(mapped to :$(variable_name(dst, tsv)) -> :$(variable_name(dst, target(dst, tm))))"
-        matched = _match_edge_component(es, cands, e -> subpart(src, e, :input_position),
-                                        e -> subpart(dst, e, :input_position), what, desc)
+            "(mapped to :$(variable_name(dst, tsv)) -> :$(variable_name(dst, target(dst, tm))))"
+        matched = _match_edge_component(
+            es, cands, e -> subpart(src, e, :input_position),
+            e -> subpart(dst, e, :input_position), what, desc
+        )
         for (e, e2) in zip(es, matched)
             i_comp[e] = e2
         end
@@ -214,14 +230,20 @@ function _build_bn_morphism_maps(src::AbstractBayesNet, dst::AbstractBayesNet;
     return v_comp, s_comp, m_comp, i_comp, vmap_dict, smaps_dict
 end
 
-function _bn_morphism_validation_error(dom_net::AbstractBayesNet,
-                                       codom_net::AbstractBayesNet,
-                                       structural_map::ACSetTransformation,
-                                       variable_map::AbstractDict{Symbol,Symbol},
-                                       state_maps::AbstractDict{Symbol,
-                                                                <:AbstractDict{Symbol,
-                                                                               Symbol}};
-                                       check_dom_codom::Bool=true)
+function _bn_morphism_validation_error(
+        dom_net::AbstractBayesNet,
+        codom_net::AbstractBayesNet,
+        structural_map::ACSetTransformation,
+        variable_map::AbstractDict{Symbol, Symbol},
+        state_maps::AbstractDict{
+            Symbol,
+            <:AbstractDict{
+                Symbol,
+                Symbol,
+            },
+        };
+        check_dom_codom::Bool = true
+    )
     if check_dom_codom
         dom(structural_map) == unlabel_bayesnet(dom_net) ||
             return "dom(structural_map) does not match unlabel_bayesnet(dom_net)"
@@ -292,19 +314,25 @@ compose them with [`compose_morphisms`](@ref) (or `compose`), test coarsenings w
 [`is_state_coarsening`](@ref), and push stochastic kernels and models forward with
 [`pushforward_kernels`](@ref) and [`pushforward`](@ref).
 """
-struct BayesNetMorphism{T<:ACSetTransformation}
+struct BayesNetMorphism{T <: ACSetTransformation}
     dom_net::BayesNet
     codom_net::BayesNet
     structural_map::T
-    variable_map::Dict{Symbol,Symbol}
-    state_maps::Dict{Symbol,Dict{Symbol,Symbol}}
-    function BayesNetMorphism(dom_net::BayesNet, codom_net::BayesNet, structural_map::T,
-                              variable_map::AbstractDict{Symbol,Symbol},
-                              state_maps::AbstractDict{Symbol,
-                                                       <:AbstractDict{Symbol,Symbol}}) where {T<:ACSetTransformation}
-        vmap = Dict{Symbol,Symbol}(variable_map)
-        smaps = Dict{Symbol,Dict{Symbol,Symbol}}(k => Dict{Symbol,Symbol}(v)
-                                                 for (k, v) in state_maps)
+    variable_map::Dict{Symbol, Symbol}
+    state_maps::Dict{Symbol, Dict{Symbol, Symbol}}
+    function BayesNetMorphism(
+            dom_net::BayesNet, codom_net::BayesNet, structural_map::T,
+            variable_map::AbstractDict{Symbol, Symbol},
+            state_maps::AbstractDict{
+                Symbol,
+                <:AbstractDict{Symbol, Symbol},
+            }
+        ) where {T <: ACSetTransformation}
+        vmap = Dict{Symbol, Symbol}(variable_map)
+        smaps = Dict{Symbol, Dict{Symbol, Symbol}}(
+            k => Dict{Symbol, Symbol}(v)
+                for (k, v) in state_maps
+        )
         err = _bn_morphism_validation_error(dom_net, codom_net, structural_map, vmap, smaps)
         err === nothing || throw(ArgumentError("BayesNetMorphism: $err"))
         return new{T}(dom_net, codom_net, structural_map, vmap, smaps)
@@ -316,22 +344,30 @@ codom(m::BayesNetMorphism) = m.codom_net
 
 function Base.:(==)(a::BayesNetMorphism, b::BayesNetMorphism)
     return a.dom_net == b.dom_net && a.codom_net == b.codom_net &&
-           _struct_components(a.structural_map, _BN_STRUCT_OBS) ==
-           _struct_components(b.structural_map, _BN_STRUCT_OBS) &&
-           a.variable_map == b.variable_map && a.state_maps == b.state_maps
+        _struct_components(a.structural_map, _BN_STRUCT_OBS) ==
+        _struct_components(b.structural_map, _BN_STRUCT_OBS) &&
+        a.variable_map == b.variable_map && a.state_maps == b.state_maps
 end
 
 function Base.hash(m::BayesNetMorphism, h::UInt)
-    return hash(m.state_maps,
-                hash(m.variable_map,
-                     hash(_struct_components(m.structural_map, _BN_STRUCT_OBS),
-                          hash(m.codom_net, hash(m.dom_net, hash(:BayesNetMorphism, h))))))
+    return hash(
+        m.state_maps,
+        hash(
+            m.variable_map,
+            hash(
+                _struct_components(m.structural_map, _BN_STRUCT_OBS),
+                hash(m.codom_net, hash(m.dom_net, hash(:BayesNetMorphism, h)))
+            )
+        )
+    )
 end
 
 function Base.show(io::IO, m::BayesNetMorphism)
-    return print(io, "BayesNetMorphism(", nparts(m.dom_net, :Variable), " vars, ",
-                 nparts(m.dom_net, :State), " states -> ", nparts(m.codom_net, :Variable),
-                 " vars, ", nparts(m.codom_net, :State), " states)")
+    return print(
+        io, "BayesNetMorphism(", nparts(m.dom_net, :Variable), " vars, ",
+        nparts(m.dom_net, :State), " states -> ", nparts(m.codom_net, :Variable),
+        " vars, ", nparts(m.codom_net, :State), " states)"
+    )
 end
 
 """
@@ -352,15 +388,21 @@ Supports exact renamings, subnetwork embeddings, variable quotients, and surject
 coarsenings `S_X ↠ S_Y`. Throws `ArgumentError`, `UnknownVariableError`, or
 `UnknownStateError` if no natural transformation exists for the supplied maps.
 """
-function bayesnet_morphism(src::BayesNet, dst::BayesNet; variable_map=nothing,
-                           state_maps=nothing)
-    v_comp, s_comp, m_comp, i_comp, vmap_dict, smaps_dict = _build_bn_morphism_maps(src,
-                                                                                    dst;
-                                                                                    variable_map=variable_map,
-                                                                                    state_maps=state_maps,
-                                                                                    what="bayesnet_morphism")
-    f = ACSetTransformation((Variable=v_comp, State=s_comp, Mechanism=m_comp, Input=i_comp),
-                            unlabel_bayesnet(src), unlabel_bayesnet(dst))
+function bayesnet_morphism(
+        src::BayesNet, dst::BayesNet; variable_map = nothing,
+        state_maps = nothing
+    )
+    v_comp, s_comp, m_comp, i_comp, vmap_dict, smaps_dict = _build_bn_morphism_maps(
+        src,
+        dst;
+        variable_map = variable_map,
+        state_maps = state_maps,
+        what = "bayesnet_morphism"
+    )
+    f = ACSetTransformation(
+        (Variable = v_comp, State = s_comp, Mechanism = m_comp, Input = i_comp),
+        unlabel_bayesnet(src), unlabel_bayesnet(dst)
+    )
     return BayesNetMorphism(src, dst, f, vmap_dict, smaps_dict)
 end
 
@@ -372,17 +414,29 @@ sorts (`Variable`, `State`, `Mechanism`, `Input`).
 """
 function id_morphism(bn::BayesNet)
     s = unlabel_bayesnet(bn)
-    f = ACSetTransformation((Variable=collect(1:nparts(bn, :Variable)),
-                             State=collect(1:nparts(bn, :State)),
-                             Mechanism=collect(1:nparts(bn, :Mechanism)),
-                             Input=collect(1:nparts(bn, :Input))), s, s)
-    vmap = Dict{Symbol,Symbol}(variable_name(bn, v) => variable_name(bn, v)
-                               for v in parts(bn, :Variable))
-    smaps = Dict{Symbol,Dict{Symbol,Symbol}}(variable_name(bn, v) => Dict{Symbol,Symbol}(st => st
-                                                                                         for st in
-                                                                                             states(bn,
-                                                                                                    v))
-                                             for v in parts(bn, :Variable))
+    f = ACSetTransformation(
+        (
+            Variable = collect(1:nparts(bn, :Variable)),
+            State = collect(1:nparts(bn, :State)),
+            Mechanism = collect(1:nparts(bn, :Mechanism)),
+            Input = collect(1:nparts(bn, :Input)),
+        ), s, s
+    )
+    vmap = Dict{Symbol, Symbol}(
+        variable_name(bn, v) => variable_name(bn, v)
+            for v in parts(bn, :Variable)
+    )
+    smaps = Dict{Symbol, Dict{Symbol, Symbol}}(
+        variable_name(bn, v) => Dict{Symbol, Symbol}(
+            st => st
+                for st in
+                states(
+                    bn,
+                    v
+                )
+        )
+            for v in parts(bn, :Variable)
+    )
     return BayesNetMorphism(bn, bn, f, vmap, smaps)
 end
 
@@ -399,16 +453,20 @@ function compose_morphisms(f::BayesNetMorphism, g::BayesNetMorphism)
         throw(ArgumentError("compose_morphisms: codomain of first morphism does not equal domain of second morphism"))
     cat = infer_acset_cat(dom(f.structural_map))
     comp_map = force(compose[cat](f.structural_map, g.structural_map))
-    vmap = Dict{Symbol,Symbol}(k => g.variable_map[v] for (k, v) in f.variable_map)
-    smaps = Dict{Symbol,Dict{Symbol,Symbol}}(vname => Dict{Symbol,Symbol}(st => g.state_maps[f.variable_map[vname]][t]
-                                                                          for (st, t) in sm)
-                                             for (vname, sm) in f.state_maps)
+    vmap = Dict{Symbol, Symbol}(k => g.variable_map[v] for (k, v) in f.variable_map)
+    smaps = Dict{Symbol, Dict{Symbol, Symbol}}(
+        vname => Dict{Symbol, Symbol}(
+            st => g.state_maps[f.variable_map[vname]][t]
+                for (st, t) in sm
+        )
+            for (vname, sm) in f.state_maps
+    )
     return BayesNetMorphism(f.dom_net, g.codom_net, comp_map, vmap, smaps)
 end
 
 compose(f::BayesNetMorphism, g::BayesNetMorphism) = compose_morphisms(f, g)
 function compose(f::BayesNetMorphism, g::BayesNetMorphism, hs::BayesNetMorphism...)
-    return foldl(compose_morphisms, hs; init=compose_morphisms(f, g))
+    return foldl(compose_morphisms, hs; init = compose_morphisms(f, g))
 end
 
 """
@@ -418,8 +476,10 @@ Whether `m.structural_map` is a natural transformation from `unlabel_bayesnet(m.
 to `unlabel_bayesnet(m.codom_net)` and agrees with `m.variable_map` and `m.state_maps`.
 """
 function is_valid_morphism(m::BayesNetMorphism)
-    return _bn_morphism_validation_error(m.dom_net, m.codom_net, m.structural_map,
-                                         m.variable_map, m.state_maps) === nothing
+    return _bn_morphism_validation_error(
+        m.dom_net, m.codom_net, m.structural_map,
+        m.variable_map, m.state_maps
+    ) === nothing
 end
 
 """
@@ -434,8 +494,10 @@ function is_state_coarsening(m::BayesNetMorphism)
     return _is_state_coarsening_parts(m.dom_net, m.codom_net, m.structural_map)
 end
 
-function _is_state_coarsening_parts(dom_net::AbstractBayesNet, codom_net::AbstractBayesNet,
-                                    structural_map::ACSetTransformation)
+function _is_state_coarsening_parts(
+        dom_net::AbstractBayesNet, codom_net::AbstractBayesNet,
+        structural_map::ACSetTransformation
+    )
     nV_dom = nparts(dom_net, :Variable)
     nV_cod = nparts(codom_net, :Variable)
     nV_dom == nV_cod || return false
@@ -451,8 +513,10 @@ end
 # Fiber weights and functorial kernel pushforward
 #################################################
 
-function _variable_raw_weights(src_bn::AbstractBayesNet, v::Int, vname::Symbol,
-                               src_sids::Vector{Int}, weights)
+function _variable_raw_weights(
+        src_bn::AbstractBayesNet, v::Int, vname::Symbol,
+        src_sids::Vector{Int}, weights
+    )
     weights === nothing && return nothing
     if !(weights isa AbstractDict)
         throw(ArgumentError("pushforward: weights must be an AbstractDict keyed by source variable name, got $(typeof(weights))"))
@@ -491,13 +555,15 @@ end
 # where `fibers[j]` lists source state indices (in `state_position` order) mapping to
 # codomain state index `j`, and `fiber_ws[j]` are normalized weights summing to 1 over
 # `fibers[j]`. Shared with `CategoricalInfluenceDiagrams`.
-function _fiber_weights(src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesNet, w::Int,
-                        s_comp::Vector{Int}, weights)
+function _fiber_weights(
+        src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesNet, w::Int,
+        s_comp::Vector{Int}, weights
+    )
     vname = variable_name(src_bn, v)
     wname = variable_name(dst_bn, w)
     src_sids = state_ids(src_bn, v)
     dst_sids = state_ids(dst_bn, w)
-    dst_pos = Dict{Int,Int}(sid => j for (j, sid) in enumerate(dst_sids))
+    dst_pos = Dict{Int, Int}(sid => j for (j, sid) in enumerate(dst_sids))
     fibers = [Int[] for _ in eachindex(dst_sids)]
     for (i, sid) in enumerate(src_sids)
         t = s_comp[sid]
@@ -514,7 +580,7 @@ function _fiber_weights(src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesN
         ws = [fill(1 // length(fib), length(fib)) for fib in fibers]
         return fibers, ws
     end
-    exact = all(x -> x isa Union{Integer,Rational}, raw)
+    exact = all(x -> x isa Union{Integer, Rational}, raw)
     if exact
         ws_r = Vector{Vector{Rational{BigInt}}}(undef, length(fibers))
         for (j, fib) in enumerate(fibers)
@@ -537,11 +603,13 @@ function _fiber_weights(src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesN
     return fibers, ws_f
 end
 
-function _child_state_index_map(src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesNet,
-                                w::Int, s_comp::Vector{Int})
+function _child_state_index_map(
+        src_bn::AbstractBayesNet, v::Int, dst_bn::AbstractBayesNet,
+        w::Int, s_comp::Vector{Int}
+    )
     src_sids = state_ids(src_bn, v)
     dst_sids = state_ids(dst_bn, w)
-    dst_pos = Dict{Int,Int}(sid => j for (j, sid) in enumerate(dst_sids))
+    dst_pos = Dict{Int, Int}(sid => j for (j, sid) in enumerate(dst_sids))
     return Int[dst_pos[s_comp[sid]] for sid in src_sids]
 end
 
@@ -565,9 +633,11 @@ end
 
 # Match each codomain input slot of `mech_dst` to its unique source input slot of `mech_src`
 # via `i_comp`. Returns `src_slot_for_dst_slot::Vector{Int}` (length `length(dst_eids)`).
-function _parent_slot_bijection(src_bn::AbstractBayesNet, mech_src::Int,
-                                dst_bn::AbstractBayesNet, mech_dst::Int,
-                                i_comp::Vector{Int})
+function _parent_slot_bijection(
+        src_bn::AbstractBayesNet, mech_src::Int,
+        dst_bn::AbstractBayesNet, mech_dst::Int,
+        i_comp::Vector{Int}
+    )
     src_eids = input_ids(src_bn, mech_src)
     dst_eids = input_ids(dst_bn, mech_dst)
     length(src_eids) == length(dst_eids) ||
@@ -575,7 +645,7 @@ function _parent_slot_bijection(src_bn::AbstractBayesNet, mech_src::Int,
     mapped = Int[i_comp[e] for e in src_eids]
     allunique(mapped) ||
         throw(ArgumentError("pushforward_kernels: morphism merges distinct parents of mechanism :$(mechanism_name(src_bn, mech_src))"))
-    src_by_dst = Dict{Int,Int}(mapped[i] => i for i in eachindex(src_eids))
+    src_by_dst = Dict{Int, Int}(mapped[i] => i for i in eachindex(src_eids))
     perm = Vector{Int}(undef, length(dst_eids))
     for (j, e2) in enumerate(dst_eids)
         haskey(src_by_dst, e2) ||
@@ -587,17 +657,19 @@ end
 
 # Push forward all mechanism kernels of `src_bn` along `structural_map` to `dst_bn` (shared
 # with `CategoricalInfluenceDiagrams`).
-function _pushforward_bn_kernels(src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
-                                 structural_map::ACSetTransformation,
-                                 kernels::AbstractDict; weights=nothing,
-                                 atol::Real=DEFAULT_ATOL)
+function _pushforward_bn_kernels(
+        src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
+        structural_map::ACSetTransformation,
+        kernels::AbstractDict; weights = nothing,
+        atol::Real = DEFAULT_ATOL
+    )
     v_comp = _comp_vec(structural_map, :Variable)
     s_comp = _comp_vec(structural_map, :State)
     m_comp = _comp_vec(structural_map, :Mechanism)
     i_comp = _comp_vec(structural_map, :Input)
 
     seen_dst_mech = Set{Int}()
-    out = Dict{Symbol,FiniteKernel}()
+    out = Dict{Symbol, FiniteKernel}()
 
     for mech_src in mechanisms(src_bn)
         mech_dst = m_comp[mech_src]
@@ -630,15 +702,17 @@ function _pushforward_bn_kernels(src_bn::AbstractBayesNet, dst_bn::AbstractBayes
         ws_list = Vector{Vector{Vector}}(undef, r)
         all_rational_w = true
         for j in 1:r
-            fibs, fws = _fiber_weights(src_bn, src_pids[src_for_dst[j]], dst_bn,
-                                       dst_pids[j], s_comp, weights)
+            fibs, fws = _fiber_weights(
+                src_bn, src_pids[src_for_dst[j]], dst_bn,
+                dst_pids[j], s_comp, weights
+            )
             fibers_list[j] = fibs
             ws_list[j] = fws
             all_rational_w &= all(fw -> eltype(fw) <: Rational, fws)
         end
 
         T_el = (eltype(K_src.table) <: Rational && all_rational_w) ?
-               promote_type(eltype(K_src.table), Rational{BigInt}) : Float64
+            promote_type(eltype(K_src.table), Rational{BigInt}) : Float64
         n_src_out = nstates(src_bn, v)
         n_dst_out = nstates(dst_bn, w)
         dst_pdims = Tuple(nstates(dst_bn, p) for p in dst_pids)
@@ -657,12 +731,18 @@ function _pushforward_bn_kernels(src_bn::AbstractBayesNet, dst_bn::AbstractBayes
                         wt *= convert(T_el, ws_list[j][ci_dst[j]][ch[j]])
                     end
                     iszero(wt) && continue
-                    fine_src_idx = ntuple(i -> fibers_list[dst_for_src[i]][ci_dst[dst_for_src[i]]][ch[dst_for_src[i]]],
-                                          r)
+                    fine_src_idx = ntuple(
+                        i -> fibers_list[dst_for_src[i]][ci_dst[dst_for_src[i]]][ch[dst_for_src[i]]],
+                        r
+                    )
                     @inbounds for i_src in 1:n_src_out
-                        table[child_map[i_src], ci_dst] += wt * convert(T_el,
-                                                                        K_src.table[i_src,
-                                                                                    fine_src_idx...])
+                        table[child_map[i_src], ci_dst] += wt * convert(
+                            T_el,
+                            K_src.table[
+                                i_src,
+                                fine_src_idx...,
+                            ]
+                        )
                     end
                 end
             end
@@ -670,7 +750,7 @@ function _pushforward_bn_kernels(src_bn::AbstractBayesNet, dst_bn::AbstractBayes
 
         dst_dom = FiniteSpace(FiniteAxis[axis(dst_bn, p) for p in dst_pids])
         dst_codom = syntax_space(dst_bn, w)
-        out[wname] = FiniteKernel(dst_dom, dst_codom, table; atol=atol, name=wname)
+        out[wname] = FiniteKernel(dst_dom, dst_codom, table; atol = atol, name = wname)
     end
     return out
 end
@@ -708,22 +788,30 @@ When `kernels` are exactly lumpable with respect to `m` (see [`is_lumpable`](@re
 result is independent of `weights` and satisfies exact functoriality
 `pushforward_kernels(compose_morphisms(f, g), K) ≈ pushforward_kernels(g, pushforward_kernels(f, K))`.
 """
-function pushforward_kernels(m::BayesNetMorphism, kernels::AbstractDict; weights=nothing,
-                             atol::Real=DEFAULT_ATOL)
+function pushforward_kernels(
+        m::BayesNetMorphism, kernels::AbstractDict; weights = nothing,
+        atol::Real = DEFAULT_ATOL
+    )
     is_valid_morphism(m) ||
         throw(ArgumentError("pushforward_kernels: morphism is not valid"))
-    return _pushforward_bn_kernels(m.dom_net, m.codom_net, m.structural_map, kernels;
-                                   weights=weights, atol=atol)
+    return _pushforward_bn_kernels(
+        m.dom_net, m.codom_net, m.structural_map, kernels;
+        weights = weights, atol = atol
+    )
 end
 
-function pushforward_kernels(m::BayesNetMorphism, model::BayesModel; weights=nothing,
-                             atol::Real=DEFAULT_ATOL)
+function pushforward_kernels(
+        m::BayesNetMorphism, model::BayesModel; weights = nothing,
+        atol::Real = DEFAULT_ATOL
+    )
     is_valid_morphism(m) ||
         throw(ArgumentError("pushforward_kernels: morphism is not valid"))
     _check_model_matches_dom(m, model)
-    return _pushforward_bn_kernels(syntax(model), m.codom_net, m.structural_map,
-                                   _extract_model_kernels(model); weights=weights,
-                                   atol=atol)
+    return _pushforward_bn_kernels(
+        syntax(model), m.codom_net, m.structural_map,
+        _extract_model_kernels(model); weights = weights,
+        atol = atol
+    )
 end
 
 """
@@ -740,28 +828,32 @@ Exact lumpability guarantees that [`pushforward_kernels`](@ref) is independent o
 pushforward_kernels(g, pushforward_kernels(f, K))`), and preserves joint and marginal
 distributions under [`pushforward`](@ref).
 """
-function is_lumpable(m::BayesNetMorphism, kernels::AbstractDict; atol::Real=DEFAULT_ATOL)
+function is_lumpable(m::BayesNetMorphism, kernels::AbstractDict; atol::Real = DEFAULT_ATOL)
     is_valid_morphism(m) || return false
     src_bn, dst_bn = m.dom_net, m.codom_net
     s_comp = _comp_vec(m.structural_map, :State)
     m_comp = _comp_vec(m.structural_map, :Mechanism)
     i_comp = _comp_vec(m.structural_map, :Input)
-    return _is_lumpable_bn(src_bn, dst_bn, s_comp, m_comp, i_comp, kernels; atol=atol)
+    return _is_lumpable_bn(src_bn, dst_bn, s_comp, m_comp, i_comp, kernels; atol = atol)
 end
 
-function is_lumpable(m::BayesNetMorphism, model::BayesModel; atol::Real=DEFAULT_ATOL)
+function is_lumpable(m::BayesNetMorphism, model::BayesModel; atol::Real = DEFAULT_ATOL)
     is_valid_morphism(m) || return false
     _check_model_matches_dom(m, model)
     s_comp = _comp_vec(m.structural_map, :State)
     m_comp = _comp_vec(m.structural_map, :Mechanism)
     i_comp = _comp_vec(m.structural_map, :Input)
-    return _is_lumpable_bn(syntax(model), m.codom_net, s_comp, m_comp, i_comp,
-                           _extract_model_kernels(model); atol=atol)
+    return _is_lumpable_bn(
+        syntax(model), m.codom_net, s_comp, m_comp, i_comp,
+        _extract_model_kernels(model); atol = atol
+    )
 end
 
-function _is_lumpable_bn(src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
-                         s_comp::Vector{Int}, m_comp::Vector{Int}, i_comp::Vector{Int},
-                         kernels::AbstractDict; atol::Real=DEFAULT_ATOL)
+function _is_lumpable_bn(
+        src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
+        s_comp::Vector{Int}, m_comp::Vector{Int}, i_comp::Vector{Int},
+        kernels::AbstractDict; atol::Real = DEFAULT_ATOL
+    )
     for mech_src in mechanisms(src_bn)
         mech_dst = m_comp[mech_src]
         v = target(src_bn, mech_src)
@@ -773,7 +865,7 @@ function _is_lumpable_bn(src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
         dst_eids = input_ids(dst_bn, mech_dst)
         mapped = Int[i_comp[e] for e in src_eids]
         (allunique(mapped) && Set(mapped) == Set(dst_eids)) || return false
-        src_by_dst = Dict{Int,Int}(mapped[i] => i for i in eachindex(src_eids))
+        src_by_dst = Dict{Int, Int}(mapped[i] => i for i in eachindex(src_eids))
         src_for_dst = Int[src_by_dst[e2] for e2 in dst_eids]
         dst_for_src = invperm(src_for_dst)
 
@@ -786,8 +878,10 @@ function _is_lumpable_bn(src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
 
         fibers_list = Vector{Vector{Vector{Int}}}(undef, r)
         for j in 1:r
-            fibs, _ = _fiber_weights(src_bn, src_pids[src_for_dst[j]], dst_bn,
-                                     dst_pids[j], s_comp, nothing)
+            fibs, _ = _fiber_weights(
+                src_bn, src_pids[src_for_dst[j]], dst_bn,
+                dst_pids[j], s_comp, nothing
+            )
             fibers_list[j] = fibs
         end
         dst_pdims = Tuple(nstates(dst_bn, p) for p in dst_pids)
@@ -795,15 +889,17 @@ function _is_lumpable_bn(src_bn::AbstractBayesNet, dst_bn::AbstractBayesNet,
             choice_ranges = ntuple(j -> 1:length(fibers_list[j][ci_dst[j]]), r)
             ref_q = nothing
             for ch in CartesianIndices(choice_ranges)
-                fine_src_idx = ntuple(i -> fibers_list[dst_for_src[i]][ci_dst[dst_for_src[i]]][ch[dst_for_src[i]]],
-                                      r)
+                fine_src_idx = ntuple(
+                    i -> fibers_list[dst_for_src[i]][ci_dst[dst_for_src[i]]][ch[dst_for_src[i]]],
+                    r
+                )
                 q = zeros(Float64, n_dst_out)
                 for i_src in 1:n_src_out
                     q[child_map[i_src]] += Float64(K_src.table[i_src, fine_src_idx...])
                 end
                 if ref_q === nothing
                     ref_q = q
-                elseif !isapprox(q, ref_q; atol=atol)
+                elseif !isapprox(q, ref_q; atol = atol)
                     return false
                 end
             end
@@ -828,8 +924,10 @@ Push a `BayesModel` or `FiniteKernel` (including joint and marginal distribution
   domain state fibers according to `weights` (for a state distribution `I → ⊗ X_i`, the
   domain is empty and the pushforward is purely deterministic marginalisation over fibers).
 """
-function pushforward(m::BayesNetMorphism, k::FiniteKernel; weights=nothing,
-                     atol::Real=DEFAULT_ATOL)
+function pushforward(
+        m::BayesNetMorphism, k::FiniteKernel; weights = nothing,
+        atol::Real = DEFAULT_ATOL
+    )
     is_valid_morphism(m) || throw(ArgumentError("pushforward: morphism is not valid"))
     src_bn, dst_bn = m.dom_net, m.codom_net
     v_comp = _comp_vec(m.structural_map, :Variable)
@@ -874,7 +972,7 @@ function pushforward(m::BayesNetMorphism, k::FiniteKernel; weights=nothing,
     dst_dom = FiniteSpace(dst_dom_axes)
     dst_codom = FiniteSpace(dst_codom_axes)
     T_el = (eltype(k.table) <: Rational && all_rational_w) ?
-           promote_type(eltype(k.table), Rational{BigInt}) : Float64
+        promote_type(eltype(k.table), Rational{BigInt}) : Float64
     table = zeros(T_el, (size(dst_codom)..., size(dst_dom)...))
 
     src_out_dims = size(k.codom)
@@ -897,18 +995,22 @@ function pushforward(m::BayesNetMorphism, k::FiniteKernel; weights=nothing,
                 fine_in = ntuple(j -> fibers_in[j][ci_in[j]][ch[j]], n_in)
                 for ci_out in CartesianIndices(src_out_dims)
                     mapped_out = ntuple(i -> out_maps[i][ci_out[i]], n_out)
-                    table[mapped_out..., ci_in] += wt * convert(T_el,
-                                                                k.table[ci_out, fine_in...])
+                    table[mapped_out..., ci_in] += wt * convert(
+                        T_el,
+                        k.table[ci_out, fine_in...]
+                    )
                 end
             end
         end
     end
 
-    return FiniteKernel(dst_dom, dst_codom, table; atol=atol)
+    return FiniteKernel(dst_dom, dst_codom, table; atol = atol)
 end
 
-function pushforward(m::BayesNetMorphism, model::BayesModel; weights=nothing,
-                     note::AbstractString="", atol::Real=DEFAULT_ATOL)
+function pushforward(
+        m::BayesNetMorphism, model::BayesModel; weights = nothing,
+        note::AbstractString = "", atol::Real = DEFAULT_ATOL
+    )
     is_valid_morphism(m) || throw(ArgumentError("pushforward: morphism is not valid"))
     _check_model_matches_dom(m, model)
 
@@ -917,17 +1019,19 @@ function pushforward(m::BayesNetMorphism, model::BayesModel; weights=nothing,
 
     base_ks = _extract_model_kernels(model)
     if !isempty(base_ks) && has_semantics(model)
-        pushed = _pushforward_bn_kernels(syntax(model), dst_bn, m.structural_map, base_ks;
-                                         weights=weights, atol=atol)
+        pushed = _pushforward_bn_kernels(
+            syntax(model), dst_bn, m.structural_map, base_ks;
+            weights = weights, atol = atol
+        )
         for mech in mechanisms(dst_bn)
             wname = variable_name(dst_bn, target(dst_bn, mech))
             haskey(pushed, wname) || continue
-            dst_model = bind_kernel(dst_model, wname => pushed[wname]; atol=atol)
+            dst_model = bind_kernel(dst_model, wname => pushed[wname]; atol = atol)
         end
     end
 
     if !isempty(evidence(model))
-        ev_map = Dict{Symbol,Symbol}()
+        ev_map = Dict{Symbol, Symbol}()
         for (x, s) in evidence(model)
             y = m.variable_map[x]
             t = m.state_maps[x][s]
@@ -935,21 +1039,27 @@ function pushforward(m::BayesNetMorphism, model::BayesModel; weights=nothing,
                 throw(ArgumentError("pushforward: conflicting pushed-forward evidence on :$y (:$t vs :$(ev_map[y]))"))
             ev_map[y] = t
         end
-        ev_pairs = sort!(collect(Pair{Symbol,Symbol}, ev_map); by=first)
+        ev_pairs = sort!(collect(Pair{Symbol, Symbol}, ev_map); by = first)
         isempty(ev_pairs) || (dst_model = observe(dst_model, ev_pairs))
     end
 
     default_note = "pushed forward along BayesNetMorphism (" *
-                   "variables=$(nparts(dst_bn, :Variable)), " *
-                   "states=$(nparts(dst_bn, :State)))"
+        "variables=$(nparts(dst_bn, :Variable)), " *
+        "states=$(nparts(dst_bn, :State)))"
     ev_note = isempty(note) ? default_note : String(note)
-    ev = ModelEvent(:pushforward, :network, nothing, nothing; note=ev_note)
-    dst_model = _with(dst_model; history=vcat(history(model), [ev]))
+    ev = ModelEvent(:pushforward, :network, nothing, nothing; note = ev_note)
+    dst_model = _with(dst_model; history = vcat(history(model), [ev]))
     all_bound = has_semantics(model) &&
-                all(mech -> haskey(kernels(dst_model),
-                                   kernel_ref(syntax(dst_model), mech)),
-                    mechanisms(syntax(dst_model)))
-    validate(dst_model; closed=isempty(exogenous(syntax(dst_model))), semantics=all_bound,
-             atol=atol)
+        all(
+        mech -> haskey(
+            kernels(dst_model),
+            kernel_ref(syntax(dst_model), mech)
+        ),
+        mechanisms(syntax(dst_model))
+    )
+    validate(
+        dst_model; closed = isempty(exogenous(syntax(dst_model))), semantics = all_bound,
+        atol = atol
+    )
     return dst_model
 end

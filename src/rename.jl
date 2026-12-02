@@ -11,6 +11,7 @@ A copy of the open network in which variable `old` is called `new`, in the apex 
 both feet. Names play no role in gluing (only legs do), so renaming is the explicit way
 to line up interfaces that differ only by name.
 """
-function rename_variable(o::OpenBayesNetCospan, r::Pair{Symbol,Symbol})
-    return _open(rename_variable(apex(o), r), input_variables(o), output_variables(o))
+function rename_variable(o::OpenBayesNetCospan, r::Pair{Symbol, Symbol})
+    bn = apex(o)::BayesNet
+    return _open(rename_variable(bn, r)::BayesNet, input_variables(o), output_variables(o))
 end
