@@ -1,6 +1,6 @@
 name = "CategoricalBayesianNetworks"
 uuid = "83c8271f-e735-439d-be5f-7ff3e7e4c690"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
