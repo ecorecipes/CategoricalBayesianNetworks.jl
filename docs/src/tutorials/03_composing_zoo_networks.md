@@ -757,82 +757,64 @@ composition](02_open_networks_and_composition.md).
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Amstrup2008" class="csl-entry">
+<div id="ref-Amstrup2008" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Amstrup, Steven C., Bruce G. Marcot, and David C. Douglas. 2008. “A
-Bayesian Network Modeling Approach to Forecasting the 21st Century
-Worldwide Status of Polar Bears.” In *Arctic Sea Ice Decline:
-Observations, Projections, Mechanisms, and Implications*, edited by Eric
-T. DeWeaver, Cecilia M. Bitz, and L.-Bruno Tremblay. Geophysical
-Monograph 180. American Geophysical Union.
-<https://doi.org/10.1029/180GM14>.
+Amstrup, Steven C., Bruce G. Marcot, and David C. Douglas. 2008. “A Bayesian Network Modeling Approach to Forecasting the 21st Century Worldwide Status of Polar Bears.” In *Arctic Sea Ice Decline: Observations, Projections, Mechanisms, and Implications*, edited by Eric T. DeWeaver, Cecilia M. Bitz, and L.-Bruno Tremblay. Geophysical Monograph 180. American Geophysical Union. <https://doi.org/10.1029/180GM14>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Atwood2016" class="csl-entry">
+<div id="ref-Atwood2016" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Atwood, Todd C., Bruce G. Marcot, David C. Douglas, et al. 2016.
-“Forecasting the Relative Influence of Environmental and Anthropogenic
-Stressors on Polar Bears.” *Ecosphere* 7 (6): e01370.
-<https://doi.org/10.1002/ecs2.1370>.
+Atwood, Todd C., Bruce G. Marcot, David C. Douglas, et al. 2016. “Forecasting the Relative Influence of Environmental and Anthropogenic Stressors on Polar Bears.” *Ecosphere* 7 (6): e01370. <https://doi.org/10.1002/ecs2.1370>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-BNMA" class="csl-entry">
+<div id="ref-BNMA" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-BNMA. 2026. *The Bayesian Network Model Archive*.
-<https://bnma.co/bnrepo/>.
+BNMA. 2026. *The Bayesian Network Model Archive*. <https://bnma.co/bnrepo/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Jensen1989" class="csl-entry">
+<div id="ref-Jensen1989" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Jensen, F. V., U. Kjærulff, K. G. Olesen, and J. Pedersen. 1989.
-*Et forprojekt til et ekspertsystem for drift af
-spildevandsrensning (An Expert System for Control of Waste Water
-Treatment – A Pilot Project)*. Judex Datasystemer A/S.
+Jensen, F. V., U. Kjærulff, K. G. Olesen, and J. Pedersen. 1989. *Et forprojekt til et ekspertsystem for drift af spildevandsrensning (An Expert System for Control of Waste Water Treatment – A Pilot Project)*. Judex Datasystemer A/S.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Negri2024" class="csl-entry">
+<div id="ref-Negri2024" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Negri, Camilla, Per-Erik Mellander, Nicholas Schurch, et al. 2024.
-“Bayesian Network Modelling of Phosphorus Pollution in Agricultural
-Catchments with High-Resolution Data.” *Environmental Modelling &
-Software* 178: 106073. <https://doi.org/10.1016/j.envsoft.2024.106073>.
+Negri, Camilla, Per-Erik Mellander, Nicholas Schurch, et al. 2024. “Bayesian Network Modelling of Phosphorus Pollution in Agricultural Catchments with High-Resolution Data.” *Environmental Modelling & Software* 178: 106073. <https://doi.org/10.1016/j.envsoft.2024.106073>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Scutari2010" class="csl-entry">
+<div id="ref-Scutari2010" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Scutari, Marco. 2010. “Learning Bayesian Networks with the
-bnlearn R Package.” *Journal of Statistical
-Software* 35 (3): 1–22. <https://doi.org/10.18637/jss.v035.i03>.
+Scutari, Marco. 2010. “Learning Bayesian Networks with the bnlearn R Package.” *Journal of Statistical Software* 35 (3): 1–22. <https://doi.org/10.18637/jss.v035.i03>.
 
 ```@raw html
 </div>
